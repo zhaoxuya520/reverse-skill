@@ -65,15 +65,34 @@ python3 -m pipx ensurepath
 
 ### jadx from GitHub release
 
+The release asset name changes with every version, so resolve the
+current `.zip` asset through the GitHub API instead of hardcoding a
+filename (a stale hardcoded name returns 404 once a newer release
+lands):
+
 ```bash
 mkdir -p ~/tools/jadx
-curl -L https://github.com/skylot/jadx/releases/latest/download/jadx-1.5.5.zip -o /tmp/jadx.zip
+asset_url=$(curl -s https://api.github.com/repos/skylot/jadx/releases/latest \
+  | python3 -c "import json,sys; print(next(a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if a['name'].startswith('jadx-') and a['name'].endswith('.zip')))")
+curl -L "$asset_url" -o /tmp/jadx.zip
 unzip -q /tmp/jadx.zip -d ~/tools/jadx
 export PATH="$HOME/tools/jadx/bin:$PATH"
 jadx --version
 ```
 
-If the release filename changes, download the latest Linux/ZIP asset from <https://github.com/skylot/jadx/releases>.
+Or pin a specific version via the release tag, which keeps working
+after newer releases ship:
+
+```bash
+curl -L https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip -o /tmp/jadx.zip
+```
+
+Alternatively use the managed installer, which resolves versions via
+`skills/scripts/bootstrap-manifest.json` automatically:
+
+```bash
+bash skills/scripts/bootstrap-reverse.sh jadx
+```
 
 ### Frida via pipx
 
