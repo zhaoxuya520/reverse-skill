@@ -10,6 +10,16 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KALI_SCRIPTS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 KALI_DIR="$(cd "$KALI_SCRIPTS_DIR/.." && pwd)"
 PROJECT_ROOT="$(cd "$KALI_DIR/.." && pwd)"
+
+# 关联数组（declare -A）需要 bash >= 4。macOS 系统 bash 是 3.2，加载本库时
+# 会在数组字面量处报 "xxx: unbound variable" 直接崩溃；给出友好的升级指引。
+if ((BASH_VERSINFO[0] < 4)); then
+    echo "ERROR: kali/scripts 需要 bash >= 4（当前 ${BASH_VERSION}）。" >&2
+    echo "       macOS 自带 /bin/bash 为 3.2，请 'brew install bash' 后重试，" >&2
+    echo "       或在 Kali/Linux 环境运行。" >&2
+    exit 1
+fi
+
 SKILL_ROOT="$PROJECT_ROOT/skills"
 
 # ─── 工具目录定义 ─────────────────────────────────────────────────────────────────
