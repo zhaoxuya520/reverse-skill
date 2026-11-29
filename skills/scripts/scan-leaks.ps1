@@ -25,17 +25,17 @@ $ErrorActionPreference = 'Stop'
 $allowedDomains = @('example.com','example.org','example.net','example.edu','example.test','test','localhost','local','invalid')
 
 $patterns = @(
-  @{ Name = 'Public IPv4'; Regex = '\b(?!(?:10\.|127\.|172\.(?:1[6-9]|2[0-9]|3[01])\.|192\.168\.|169\.254\.|100\.100\.|198\.51\.100\.|203\.0\.113\.|192\.0\.2\.|0\.0\.0\.|224\.|25[0-5]\.))(?:\d{1,3}\.){3}\d{1,3}\b' }
-  @{ Name = 'Email'; Regex = '\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b' }
-  @{ Name = 'CN mobile'; Regex = '\b1[3-9][0-9]{9}\b' }
+  @{ Name = 'Public IPv4'; Regex = '(?<![0-9A-Za-z._])(?!(?:10\.|127\.|172\.(?:1[6-9]|2[0-9]|3[01])\.|192\.168\.|169\.254\.|100\.100\.|198\.51\.100\.|203\.0\.113\.|192\.0\.2\.|0\.0\.0\.|224\.|25[0-5]\.))(?:\d{1,3}\.){3}\d{1,3}(?![0-9A-Za-z._])' }
+  @{ Name = 'Email'; Regex = '(?<![0-9A-Za-z])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![0-9A-Za-z])' }
+  @{ Name = 'CN mobile'; Regex = '(?<![0-9A-Za-z])1[3-9][0-9]{9}(?![0-9A-Za-z])' }
   @{ Name = 'JWT'; Regex = 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}' }
-  @{ Name = 'AWS Access Key'; Regex = '\bAKIA[0-9A-Z]{16}\b' }
-  @{ Name = 'OpenAI key'; Regex = '\bsk-(?:proj-)?[A-Za-z0-9]{20,}\b' }
-  @{ Name = 'GitHub token'; Regex = '\bgh[pousr]_[A-Za-z0-9]{20,}\b' }
-  @{ Name = 'npm token'; Regex = '\bnpm_[A-Za-z0-9]{30,}\b' }
-  @{ Name = 'Slack token'; Regex = '\bxox[baprs]-[A-Za-z0-9-]{10,}\b' }
-  @{ Name = 'Google API key'; Regex = '\bAIza[A-Za-z0-9_-]{35}\b' }
-  @{ Name = 'Stripe live key'; Regex = '\b(?:sk|rk)_live_[A-Za-z0-9]{20,}\b' }
+  @{ Name = 'AWS Access Key'; Regex = '(?<![0-9A-Za-z])AKIA[0-9A-Z]{16}(?![0-9A-Za-z])' }
+  @{ Name = 'OpenAI key'; Regex = '(?<![0-9A-Za-z])sk-(?:proj-)?[A-Za-z0-9]{20,}(?![0-9A-Za-z])' }
+  @{ Name = 'GitHub token'; Regex = '(?<![0-9A-Za-z])gh[pousr]_[A-Za-z0-9]{20,}(?![0-9A-Za-z])' }
+  @{ Name = 'npm token'; Regex = '(?<![0-9A-Za-z])npm_[A-Za-z0-9]{30,}(?![0-9A-Za-z])' }
+  @{ Name = 'Slack token'; Regex = '(?<![0-9A-Za-z])xox[baprs]-[A-Za-z0-9-]{10,}(?![0-9A-Za-z])' }
+  @{ Name = 'Google API key'; Regex = '(?<![0-9A-Za-z])AIza[A-Za-z0-9_-]{35}(?![0-9A-Za-z])' }
+  @{ Name = 'Stripe live key'; Regex = '(?<![0-9A-Za-z])(?:sk|rk)_live_[A-Za-z0-9]{20,}(?![0-9A-Za-z])' }
 )
 
 function Test-EmailAllowed {
