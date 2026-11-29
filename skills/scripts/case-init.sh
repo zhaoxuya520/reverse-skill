@@ -221,7 +221,9 @@ if [[ "$auth_status_resolved" == "granted" ]]; then
 fi
 
 check_auth="[ ]"; [[ "$auth_status_resolved" == "granted" ]] && check_auth="[x]"
-check_scope="[ ]"; [[ ${#ASSETS[@]} -gt 0 || "$network_mode" == "offline" ]] && check_scope="[x]"
+# Asset presence only (parity with case-init.ps1 and the checklist item text):
+# offline mode without an offline sample path set must stay unchecked.
+check_scope="[ ]"; [[ ${#ASSETS[@]} -gt 0 ]] && check_scope="[x]"
 check_net="[ ]"; [[ -n "$network_mode" ]] && check_net="[x]"
 ready_str="false"; [[ "$ready" == true ]] && ready_str="true"
 
