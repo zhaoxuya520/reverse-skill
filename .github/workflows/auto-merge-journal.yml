@@ -60,7 +60,11 @@ jobs:
           fi
           
           # 3. 逐文件安全扫描
-          for file in $CHANGED_FILES; do
+          # 按行读取：文件名含空格时（field-journal 由外部贡献者创建），
+          # 无引号 for 循环会把路径按字段拆分、每个碎片都因 ! -f 被 continue，
+          # 导致整个文件的扫描被完全跳过后仍 valid=true。
+          while IFS= read -r file; do
+            [[ -n "$file" ]] || continue
             if [ ! -f "$file" ]; then
               continue
             fi
@@ -138,8 +142,8 @@ jobs:
             fi
             
             echo "✅ $file 通过安全检查"
-          done
-          
+          done < <(printf '%s\n' "$CHANGED_FILES")
+
           echo ""
           echo "✅ 所有文件通过安全审核"
           echo "valid=true" >> $GITHUB_OUTPUT
