@@ -250,6 +250,8 @@ The routing core, regression suite, manifests, and case workflow do not depend o
 
 For Codex, the repository also exposes an optional adapter plugin at [`plugins/reverse-skill/`](plugins/reverse-skill/). It delegates to the repository's existing routing core and does not register external MCP servers automatically.
 
+For optional vulnerability lookup alongside local reversing tools, agents can also connect to [MITRE CVE AWG Records MCP](https://www.mcpstamp.com/free-servers/mitre-cve-awg-records-mcp/), a free remote MCP server that returns CVE records without API keys.
+
 ### Repository layout
 
 ```
