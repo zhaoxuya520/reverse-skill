@@ -49,6 +49,10 @@ jobs:
         shell: pwsh
         run: ./skills/scripts/test-skill-name-uniqueness.ps1
 
+      - name: Plugin adapter manifests (Claude Code & Codex)
+        shell: pwsh
+        run: ./skills/scripts/test-plugin-adapters.ps1
+
       - name: Journal PR title safety
         shell: pwsh
         run: ./skills/scripts/test-workflow-title-safety.ps1
@@ -134,6 +138,9 @@ jobs:
           Get-Content skills/config/routing.json -Raw -Encoding UTF8 | ConvertFrom-Json | Out-Null
           Get-Content skills/tests/routing-benchmark.json -Raw -Encoding UTF8 | ConvertFrom-Json | Out-Null
           Get-Content plugins/reverse-skill/.codex-plugin/plugin.json -Raw -Encoding UTF8 | ConvertFrom-Json | Out-Null
+          Get-Content plugins/reverse-skill/.claude-plugin/plugin.json -Raw -Encoding UTF8 | ConvertFrom-Json | Out-Null
+          Get-Content .claude-plugin/marketplace.json -Raw -Encoding UTF8 | ConvertFrom-Json | Out-Null
+          Get-Content .agents/plugins/marketplace.json -Raw -Encoding UTF8 | ConvertFrom-Json | Out-Null
           Write-Host "All JSON valid"
 
       - name: Doc fact tables vs manifest (verify-doc-facts)
