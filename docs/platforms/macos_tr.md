@@ -42,13 +42,13 @@ python3 -m pipx ensurepath
 | adb | `brew install android-platform-tools` | Android Studio SDK | `adb` komutunu sağlar. |
 | Frida | `pipx install frida-tools` | venv + `pip install frida-tools` | `frida`, `frida-ps` ve `frida-trace` komutlarını sağlar. |
 | radare2 | `brew install radare2` | GitHub sürümü / kaynak kod | Komut satırı tersine mühendislik aracı. |
-| Ghidra | `brew install ghidra` veya `brew install --cask ghidra` | GitHub sürüm ZIP'i | Formula/cask kullanılabilirliği değişebilir. |
-| IDA Pro | Elle uygulama kurulumu | — | Genellikle `/Applications/IDA Professional*.app` altında bulunur. |
+| Ghidra | `brew install ghidra` veya `brew install --cask ghidra` | GitHub sürüm ZIP'i | Homebrew formülü / cask kullanılabilirliği değişebilir. |
+| IDA Pro | Elle kurulum | — | Genellikle `/Applications/IDA Professional*.app` altında bulunur. |
 | BurpSuite | `brew install --cask burp-suite` | Elle JAR / yükleyici | `burp-mcp-full` uzantısını elle yükleyin. |
 | jshookmcp | `npx -y @jshookmcp/jshook@0.3.4` | MCP yapılandırma komutu | Node/npm/npx ve açık MCP kaydı gerektirir. |
 | anything-analyzer | Depoyu klonlama + `pnpm install` | Özel yerel hizmet | MCP uç noktasını kaydedin. |
 | nuclei | `brew install nuclei` | GitHub sürümü / Go kurulumu | İsteğe bağlı güvenlik tarayıcısı. |
-| SecLists | Git clone | — | Genellikle `~/tools/SecLists` konumuna klonlanır. |
+| SecLists | Git ile klonlama | — | Genellikle `~/tools/SecLists` konumuna klonlanır. |
 
 ## Önerilen dizin düzeni
 
