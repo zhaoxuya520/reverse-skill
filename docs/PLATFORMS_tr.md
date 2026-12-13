@@ -10,11 +10,11 @@ Bu proje katmanlı bir platform modeli kullanır:
 
 | Platform | Durum | Birincil giriş | Notlar |
 |---|---|---|---|
-| Windows | Tam ana yol | `README.md`, PowerShell betikleri | Özgün ana platformdur. `.ps1`, Windows yolları, `winget` / GitHub sürüm ZIP'lerini kullanır. |
-| Kali Linux | Tam özelleştirilmiş yol | `kali/README-kali.md` | `apt`, Bash betikleri ve Kali'ye özgü güvenlik araçlarını içeren özel Kali katmanı. |
+| Windows | Ana platformda tam destek | `README_tr.md`, PowerShell betikleri | Özgün ana platformdur. `.ps1`, Windows yolları, `winget` / GitHub Releases ZIP paketlerini kullanır. |
+| Kali Linux | Kali'ye özgü destek | `kali/README-kali.md` | `apt`, Bash betikleri ve Kali'ye özgü güvenlik araçlarını içeren özel Kali katmanı. |
 | Ubuntu / Debian Linux | Desteklenen genel yol | `docs/platforms/linux_tr.md`, `skills/scripts/bootstrap-reverse.sh`, `skills/scripts/refresh-tool-index.sh` | `apt`, `pipx` / venv, `npm`, GitHub sürümleri ve isteğe bağlı olarak referans amaçlı Kali betikleri kullanılır. |
 | macOS | Desteklenen genel yol | `docs/platforms/macos_tr.md`, `skills/scripts/bootstrap-reverse.sh`, `skills/scripts/refresh-tool-index.sh` | Homebrew, `pipx` / venv, `npm`, uygulama paketi yolları ve elle IDA / Burp kurulumu kullanılır. |
-| Hepsi bir arada Docker | İsteğe bağlı kapsayıcı kabuğu | `docker/README_tr.md`, `docker/docker-compose.yml`, `docker/Dockerfile` | Kali rolling tabanı + depo bağlama; vaka dosyaları adlandırılmış bir birimde tutulur. Yetkilendirme/kapsam kontrollerini atlatmaz. |
+| Hepsi bir arada Docker | İsteğe bağlı kapsayıcı ortamı | `docker/README_tr.md`, `docker/docker-compose.yml`, `docker/Dockerfile` | Kali rolling tabanı + depo bağlama; vaka dosyaları adlandırılmış bir birimde tutulur. Yetkilendirme/kapsam kontrollerini atlatmaz. |
 
 ## Platformlar arasında ortak olanlar
 
@@ -55,9 +55,9 @@ Aşağıdakiler işletim sistemine göre uyarlanmalıdır:
 | adb | Android SDK | `apt` / platform-tools | `apt install adb` veya platform-tools | `brew install android-platform-tools` | Dağıtım paketleri eskiyse resmî platform-tools kullanın. |
 | Frida | `pipx` / venv | `pipx` / venv | `pipx` / venv | `pipx` / venv | Paket adı genellikle `frida-tools` olur. |
 | radare2 | Sürüm / yükleyici | `apt` / GitHub sürümü | GitHub sürümü tercih edilir | `brew install radare2` | Ubuntu 22.04 `apt` deposunda bulunmayabilir. |
-| Ghidra | Elle / sürüm | `apt` veya sürüm | GitHub sürümü / Flatpak | `brew install --cask ghidra` veya formula | Java gerekir. |
-| IDA Pro | Elle uygulama kurulumu | Elle Linux uygulaması | Elle Linux uygulaması | Elle uygulama paketi | Ticari araçtır; betikler yalnızca yerel kurulumları sarmalar. |
-| BurpSuite | Elle uygulama kurulumu | Elle uygulama / paket | Elle uygulama | `brew install --cask burp-suite` | MCP uzantısının yine de Burp içine yüklenmesi gerekir. |
+| Ghidra | Elle / sürüm | `apt` veya sürüm | GitHub sürümü / Flatpak | `brew install --cask ghidra` veya Homebrew formülü | Java gerekir. |
+| IDA Pro | Elle kurulum | Elle Linux uygulaması | Elle Linux uygulaması | Elle uygulama paketi | Ticari araçtır; betikler yalnızca yerel kurulumları sarmalar. |
+| BurpSuite | Elle kurulum | Elle uygulama / paket | Elle uygulama | `brew install --cask burp-suite` | MCP uzantısının yine de Burp içine yüklenmesi gerekir. |
 | Graphviz | Yükleyici | `apt` | `apt` | `brew` | Diyagram oluşturmak için kullanılır. |
 | PlantUML | JAR / paket | `apt` | `apt` | `brew` | İsteğe bağlı diyagram aracı. |
 | Nmap | Yükleyici | `apt` | `apt` | `brew` | Güvenlik testi. |
@@ -65,11 +65,11 @@ Aşağıdakiler işletim sistemine göre uyarlanmalıdır:
 | ffuf | Sürüm | `apt` / sürüm | `apt` / sürüm | `brew` | Fuzzing. |
 | hashcat | Sürüm | `apt` | `apt` | `brew` | GPU desteği işletim sistemine göre değişir. |
 | nuclei | Sürüm / Go | Paket / sürüm | GitHub sürümü / Go | `brew install nuclei` | Ubuntu `apt` deposunda çoğunlukla bulunmaz. |
-| SecLists | Git clone | Paket / clone | Git clone | Git clone | Yol kuralı işletim sistemine göre değişir. |
+| SecLists | Git ile klonlama | Paket / Git ile klonlama | Git ile klonlama | Git ile klonlama | Yol kuralı işletim sistemine göre değişir. |
 
 ## Kurulum belgeleri için önerilen yönlendirme
 
-- Windows kullanıcıları `README.md` dosyasından başlamalıdır.
+- Windows kullanıcıları `README_tr.md` dosyasından başlamalıdır.
 - Kali kullanıcıları `kali/README-kali.md` dosyasından başlamalıdır.
 - Ubuntu / Debian kullanıcıları `docs/platforms/linux_tr.md` dosyasından başlamalıdır.
 - macOS kullanıcıları `docs/platforms/macos_tr.md` dosyasından başlamalıdır.
