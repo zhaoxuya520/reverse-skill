@@ -39,7 +39,7 @@ python3 -m pipx ensurepath
 | Frida | `pipx install frida-tools` | venv + `pip install frida-tools` | `frida`, `frida-ps` ve `frida-trace` komutlarını sağlar. |
 | radare2 | GitHub sürümü / kaynaktan derleme | Varsa dağıtım paketi | Ubuntu 22.04 için paket adayı bulunmayabilir. |
 | Ghidra | GitHub sürüm ZIP'i | Flatpak / dağıtım paketi | Java gerektirir. |
-| IDA Pro | Elle Linux yükleyicisi | — | Ticari araçtır; `IDADIR` değişkenini ayarlayın veya yerel yolu belgeleyin. |
+| IDA Pro | Linux yükleyicisiyle elle kurulum | — | Ticari araçtır; `IDADIR` değişkenini ayarlayın veya yerel yolu belgeleyin. |
 | BurpSuite | Elle yükleyici / JAR | Varsa dağıtım paketi | `burp-mcp-full` uzantısını elle yükleyin. |
 | jshookmcp | `npx -y @jshookmcp/jshook@0.3.4` | MCP yapılandırma komutu | Node/npm/npx ve açık MCP kaydı gerektirir. |
 | anything-analyzer | Depoyu klonlama + `pnpm install` | Özel yerel hizmet | MCP uç noktasını ajan istemcisinde kaydedin. |
