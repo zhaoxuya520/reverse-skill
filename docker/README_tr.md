@@ -2,7 +2,7 @@
 
 Bu ortam, Issue **#129** kapsamındaki ihtiyacı karşılar: ajanların ve insanların ana bilgisayara her komut satırı aracını tek tek kurmadan reverse-skill'i kullanabilmesi için hazır bir kapsayıcı sağlar.
 
-Bu imaj ikinci bir yönlendirme çekirdeği değil, **yürütme kabuğu + paket bağlama** ortamıdır. Yönlendirme, `case-init` ve yetkilendirme sözleşmeleri `skills/` ve `kali/` dizinlerinde kalır.
+Bu imaj ikinci bir yönlendirme çekirdeği değil, **çalıştırma kabuğu + deponun bağlanması** ortamıdır. Yönlendirme, `case-init` ve yetkilendirme sözleşmeleri `skills/` ve `kali/` dizinlerinde kalır.
 
 ## Güvenlik / yetkilendirme (önce okuyun)
 
@@ -47,10 +47,10 @@ docker run --rm -it \
 |---|---|
 | Temel işletim sistemi | `kalilinux/kali-rolling` |
 | Çalışma ortamları | Python 3 + pipx, Node.js/npm, OpenJDK 17, git, jq |
-| Apt analiz komut satırı araçları | binwalk, apktool, adb, radare2, seclists, nmap, sqlmap, hashcat, hydra, gobuster, ffuf |
+| APT üzerinden kurulan analiz araçları | binwalk, apktool, adb, radare2, seclists, nmap, sqlmap, hashcat, hydra, gobuster, ffuf |
 | pipx araçları | `frida-tools==14.10.4` (manifestoda sabitlenmiş sürüm) |
 | Paket kaynağı | Bu depo, `/opt/reverse-skill` konumuna bağlanır (güncel kod; eski bir imaj kopyası değildir). |
-| Vakalar | `work/<case>/` çıktıları için `work/` adlandırılmış birimi |
+| Vakalar | `work/<case>/` çıktıları için `work/` adlı Docker birimi |
 | Başlatma | İsteğe bağlı `BOOTSTRAP=true` derleme argümanı, imaj derlenirken Kali araç dizinini yeniler. |
 
 **İmajın içine önceden eklenmeyenler** (lisans gerektiren veya yalnızca GitHub sürümüyle dağıtılan araçlar) — depo içindeki başlatıcıyı veya elle kurulumu kullanın:
@@ -76,7 +76,7 @@ bash kali/scripts/bootstrap-reverse.sh <capability>
 
 ## Yapay zekâ istemcileri
 
-İmaj **istemciden bağımsızdır**. Claude Code / Codex / Cursor / OpenCode'u kapsayıcının içinde veya dışında bağlanmış depoya yönlendirin. İstemci genelindeki kural enjeksiyonunu imaja gömmeyin; ana makinedeki istemcide `README_AI.md` dosyasının onay kurallarını izleyin. Bu Türkçe dosya, ajan talimatlarının yerine geçmez.
+İmaj **istemciden bağımsızdır**. Claude Code / Codex / Cursor / OpenCode'u kapsayıcının içinde veya dışında bağlanmış depoya yönlendirin. İstemci genelindeki kural enjeksiyonunu imaja gömmeyin; ana makinedeki istemcide `README_AI.md` dosyasının onay kurallarını izleyin.
 
 ## Derleme seçenekleri
 
