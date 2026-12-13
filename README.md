@@ -36,6 +36,7 @@
 
 <p align="center">
   🌐 <a href="README_zh.md">中文</a> ·
+  <a href="README_tr.md">Türkçe</a> ·
   <a href="https://reverse.apivix.com/">Project website</a> ·
   <a href="https://reverse.apivix.com/docs/">Online tutorial</a>
 </p>
