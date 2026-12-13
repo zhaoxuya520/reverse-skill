@@ -62,13 +62,13 @@ Kullanıcı görevi
 
 ### Mevcut durum
 
-| Yönlendirme kuralları | Regresyon kıyaslaması | Temel beceri modülleri | CI platformları | İstemci modeli |
+| Yönlendirme kuralları | Regresyon kıyaslama kümesi | Temel beceri modülleri | CI platformları | İstemci modeli |
 |---:|---:|---:|---|---|
-| 44 (R0–R45) | 221 durum | Takip edilen 45 modül | Windows + Ubuntu | İstemciden bağımsız |
+| 44 (R0–R45) | 221 test senaryosu | Takip edilen 45 modül | Windows + Ubuntu | İstemciden bağımsız |
 
-Yönlendirme çekirdeği tek bir yapılandırılmış yapılandırmayla yönetilir, platformlar arası CI ile doğrulanır ve isteğe bağlı istemci bağdaştırıcılarından ayrı tutulur.
+Yönlendirme çekirdeği tek bir yapılandırma tanımı üzerinden çalışır, platformlar arası CI ile doğrulanır ve isteğe bağlı istemci bağdaştırıcılarından ayrı tutulur.
 
-PRIMARY basamakları: [skills/MASTER-ROUTING.md](skills/MASTER-ROUTING.md) · Tam matris: [skills/routing.md](skills/routing.md) · Operasyonlar: [skills/ops/](skills/ops/)
+PRIMARY yönlendirme zinciri: [skills/MASTER-ROUTING.md](skills/MASTER-ROUTING.md) · Tam matris: [skills/routing.md](skills/routing.md) · Operasyonlar: [skills/ops/](skills/ops/)
 
 <br/>
 
@@ -182,7 +182,7 @@ Platforma özel belgeler:
 | Saldırı zinciri / kırmızı takım orkestrasyonu | `skills/attack-chain/` |
 | Vaka kanıtlarının incelenmesi / rapor devri | `skills/case-review/` |
 | CTF yarışması | `CTF-Sandbox-Orchestrator/` (42 alt beceri) |
-| Ürün yazılımı / IoT | `skills/firmware-pentest/` |
+| Donanım yazılımı / IoT | `skills/firmware-pentest/` |
 | Yama farkı / N-day | `skills/patch-diff-exploit/` |
 | Pwn / exploit geliştirme | `skills/pwn-chain/` |
 | EDR atlatma | `skills/edr-bypass-re/` |
@@ -311,8 +311,8 @@ Bu proje yalnızca yasal güvenlik araştırmaları, eğitim, CTF yarışmaları
 
 ## Kurulum ve indirme güvenliği
 
-[Türkçe Güvenlik Politikası](SECURITY_tr.md), [Kurulum ve İndirme Güvenliği Rehberi](docs/UV-AND-DOWNLOAD-SECURITY_tr.md) ve [2026-09-03 tarihli depo güvenlik incelemesi](docs/SECURITY-REVIEW-2026-09-03.md) belgelerine bakın.
+[Türkçe Güvenlik Politikası](SECURITY_tr.md), [Kurulum ve İndirme Güvenliği Rehberi](docs/UV-AND-DOWNLOAD-SECURITY_tr.md) ve [2026-09-03 tarihli depo güvenlik incelemesi (İngilizce)](docs/SECURITY-REVIEW-2026-09-03.md) belgelerine bakın.
 
 ## Topluluk hızlı başlangıç rehberi ve sorun ayıklama
 
-Kurulum, istemci entegrasyonu ve topluluk sorunlarının nasıl sınıflandırıldığı için [Hızlı Başlangıç](docs/QUICKSTART_tr.md) ve [Topluluk Sorunlarının İlk Değerlendirmesi](docs/COMMUNITY-ISSUE-TRIAGE.md) belgelerine bakın. Kurulum/arşiv güvenliği ayrıntıları için [Kurulum ve İndirme Güvenliği Rehberi](docs/UV-AND-DOWNLOAD-SECURITY_tr.md) belgesi geçerlidir.
+Kurulum, istemci entegrasyonu ve topluluk sorunlarının nasıl sınıflandırıldığı için [Hızlı Başlangıç (Çince)](docs/QUICKSTART_zh.md) ve [Topluluk Sorunlarının İlk Değerlendirmesi (İngilizce)](docs/COMMUNITY-ISSUE-TRIAGE.md) belgelerine bakın. Kurulum/arşiv güvenliği ayrıntıları için [Kurulum ve İndirme Güvenliği Rehberi](docs/UV-AND-DOWNLOAD-SECURITY_tr.md) belgesi geçerlidir.
