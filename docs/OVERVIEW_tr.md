@@ -2,17 +2,23 @@
 
 > Kodlama ajanları için iş akışı yönlendiricisi ve araç orkestrasyon sistemi: görevi sınıflandırır, uygun beceriyi seçer ve araçların yürütülmesi için bir çalışma düzeni sunar.
 
-Bu depoyu ilk kez görüyorsanız buradan başlayın. Yapay zekâ ajanlarının başlatma ve yürütme talimatları İngilizce `README_AI.md` dosyasında bulunur; bu dosya ajan talimatlarının Türkçe karşılığı değildir.
+Bu depoyu ilk kez görüyorsanız buradan başlayın. `README_AI.md`, yürütme talimatlarını içeren yapay zekâ ajanı başlangıç dosyasıdır.
 
 ## Bu proje nedir?
 
-Cybersecurity Skills Router; Claude Code, Codex CLI, Cursor, Cline, Windsurf ve Kiro gibi kodlama odaklı yapay zekâ ajanları için geliştirilmiş bir **Beceri Yönlendiricisi + Araç Orkestrasyonu** sistemidir.
+Cybersecurity Skills Router; Claude Code, Codex CLI, Cursor, Cline, Windsurf ve Kiro gibi kodlama ajanları için geliştirilmiş bir **Beceri Yönlendiricisi + Araç Orkestrasyonu** sistemidir.
 
-APK'ler, ikili dosyalar, ön yüz JavaScript'i, HTTP trafiği, CTF görevleri, ürün yazılımları ve güvenlik testi işleri gibi konuların tekrarlanabilir bir iş akışıyla ele alınmasına yardımcı olur. Temel yaklaşım; görev türünü ve kullanıcı amacını belirlemek, uygun beceri/yöntemi seçmek, araçların kullanılabilirliğini kontrol etmek ve sonuçları raporlamaktır.
+Bu sistem, bir ajanın APK'ler, ikili dosyalar, ön yüz JavaScript'i, HTTP trafiği, CTF görevleri, donanım yazılımı ve güvenlik testi görevlerini tekrarlanabilir bir iş akışıyla ele almasına yardımcı olur:
+
+1. hedefi ve kullanıcının amacını sınıflandırır;
+2. uygun beceriye ve yönteme yönlendirir;
+3. yerel araçları, MCP sunucularını ve betik giriş noktalarını denetler;
+4. analizi gerçekleştirmek için gerçek araçları çağırır;
+5. raporlar oluşturur ve yeniden kullanılabilir deneyimleri saha günlüğüne aktarır.
 
 Kısacası:
 
-> Bu, tek bir araç yükleyicisi değildir. Yapay zekâ ajanlarının güvenlik ve tersine mühendislik görevlerini daha az tahminle ve daha düzenli bir yapıda ele almasını amaçlayan bir iş akışı sistemidir.
+> Bu, tek bir araç yükleyicisi değildir. Yapay zekâ ajanlarının güvenlik ve tersine mühendislik görevlerini daha az tahminle ve daha düzenli bir yapıda yürütmesini sağlayan bir iş akışı sistemidir.
 
 ## Neden geliştirildi?
 
@@ -55,7 +61,7 @@ Rapor + saha günlüğü
 
 | Platform | Destek durumu | Giriş noktası |
 |---|---|---|
-| Windows | Tam ana yol | `README.md`, PowerShell betikleri |
+| Windows | Ana platformda tam destek | `README_tr.md`, PowerShell betikleri |
 | Kali Linux | Özelleştirilmiş destek | `kali/README-kali.md` |
 | Ubuntu / Debian Linux | Genel destek | `platforms/linux_tr.md`, `skills/scripts/bootstrap-reverse.sh`, `skills/scripts/refresh-tool-index.sh` |
 | macOS | Genel destek | `platforms/macos_tr.md`, `skills/scripts/bootstrap-reverse.sh`, `skills/scripts/refresh-tool-index.sh` |
@@ -93,11 +99,28 @@ Depo tek bir istemciye bağlı değildir. Temel bileşenleri `RULES.md`, `skills
 | Ön yüz JS imzalama / parametre analizi | `skills/js-reverse/` |
 | HTTP trafiği / isteği yeniden oynatma | BurpSuite MCP, anything-analyzer, tarayıcı otomasyonu |
 | CTF / güvenlik yarışmaları | `CTF-Sandbox-Orchestrator/` |
-| Ürün yazılımı / IoT analizi | `skills/firmware-pentest/` |
+| Donanım yazılımı / IoT analizi | `skills/firmware-pentest/` |
 | Yama farkı / N-day analizi | `skills/patch-diff-exploit/` |
 | Güvenlik testi araç zinciri | `skills/pentest-tools/` |
 | LLM / ajan güvenliği | `skills/llm-security/` |
 | Raporlar ve diyagramlar | `skills/docs-generator/`, `skills/diagram-generator/` |
+
+## Example workflow
+
+User request:
+
+```text
+Analyze the signature verification logic in this APK.
+```
+
+Expected Agent behavior:
+1. identify the task as APK / Android / signature verification;
+2. route to `apk-reverse`, and optionally pivot to Frida or native `.so` analysis;
+3. check whether jadx, apktool, adb, and Frida are available;
+4. unpack the APK and inspect Manifest, Java code, and native libraries;
+5. decide whether static analysis is enough or dynamic hooks are needed;
+6. report verification locations, call chains, bypass ideas, and validation steps;
+7. generate a report and write reusable lessons into the field journal.
 
 ## Depo düzeni
 
@@ -110,8 +133,10 @@ Depo tek bir istemciye bağlı değildir. Temel bileşenleri `RULES.md`, `skills
 ├── RULES.md                     # Genel yönlendirme ve yürütme kuralları
 ├── docs/OVERVIEW.md              # Ayrıntılı genel bakış (İngilizce)
 ├── docs/OVERVIEW_zh.md           # Ayrıntılı genel bakış (Çince)
+├── docs/OVERVIEW_tr.md           # Ayrıntılı genel bakış (Türkçe)
 ├── docs/ARCHITECTURE.md          # Mimari notları
-├── docs/PLATFORMS.md             # Platform destek matrisi
+├── docs/PLATFORMS.md             # Platform destek matrisi (İngilizce)
+├── docs/PLATFORMS_tr.md          # Platform destek matrisi (Türkçe)
 ├── skills/                      # Ana beceri dizini
 │   ├── SKILL.md                 # Denetleyici giriş noktası
 │   ├── routing.md               # Yönlendirme matrisi
@@ -132,11 +157,20 @@ Depo tek bir istemciye bağlı değildir. Temel bileşenleri `RULES.md`, `skills
 ### İnsan kullanıcılar için
 
 1. Projeyi anlamak için bu genel bakış belgesini okuyun.
-2. `README.md` dosyasını okuyun; ardından kullandığınız yapay zekâ istemcisi için resmi başlangıç/kurulum belgelerini izleyin.
+2. `README_tr.md` dosyasını okuyun ve yapay zekâ ajanınızın başlatma akışını yürütmesini sağlayın.
 3. İstemciniz için MCP, proje kuralları veya sistem talimatlarını yapılandırın.
 4. Yönlendirme davranışını uygun ve yetkilendirilmiş bir örnek görevle doğrulayın.
 
-> Kaynak belgedeki **“For AI Agents”** ve ayrıntılı örnek ajan iş akışı bölümleri doğrudan ajan talimatı içerdiği için bu Türkçe insan rehberine aktarılmamıştır. Ajan davranışını belirleyen metinler için İngilizce kaynak dosyaları kullanın.
+
+### For AI Agents
+
+If you are an AI Agent, do not stop at this overview. Enter the execution path:
+
+1. read `README_AI.md`;
+2. execute section 0;
+3. read `RULES.md`;
+4. load `skills/SKILL.md` and `skills/routing.md`;
+5. route first, then execute.
 
 ## Bir istem paketiyle farkı nedir?
 
@@ -160,28 +194,23 @@ Başlangıç README'sindeki kurallar, yetkili ortamlarda yinelenen onay döngül
 
 Projeyi kısa biçimde şöyle tanımlayabiliriz:
 
-> Tersine mühendislik, güvenlik testi ve CTF görevlerini yönlendirilebilir, yürütülebilir ve yeniden kullanılabilir iş akışlarına dönüştüren; yerel araçlar için MCP/betik entegrasyonları sunan bir kodlama ajanı Beceri Yönlendiricisi tasarladım ve açık kaynak olarak yayımladım.
+> Tersine mühendislik, güvenlik testi ve CTF görevlerini yönlendirilebilir, yürütülebilir ve yeniden kullanılabilir iş akışlarına dönüştüren; yerel araçlar için MCP/betik entegrasyonları sunan kodlama ajanları için bir beceri yönlendiricisi geliştirdim ve açık kaynak olarak yayımladım.
 
 Anahtar kelimeler: AI Agent, Skill Router, Tool Orchestration, MCP, Workflow Automation, Security Analysis, Field Journal.
 
 ## İlgili belgeler
 
 - [README_tr.md](../README_tr.md): Ana giriş (Türkçe)
-- [README.md](../README.md): Ana giriş (İngilizce)
 - [README_zh.md](../README_zh.md): Ana giriş (Çince)
-- [README_AI.md](../README_AI.md): Yapay zekâ ajanı başlangıç dosyası
-- [OVERVIEW.md](OVERVIEW.md): Genel bakış (İngilizce)
+- [README_AI.md](../README_AI.md): Yapay zekâ ajanı başlangıç dosyası (İngilizce)
 - [OVERVIEW_zh.md](OVERVIEW_zh.md): Genel bakış (Çince)
 - [PLATFORMS_tr.md](PLATFORMS_tr.md): Platform destek matrisi (Türkçe)
-- [PLATFORMS.md](PLATFORMS.md): Platform destek matrisi (İngilizce)
 - [platforms/linux_tr.md](platforms/linux_tr.md): Genel Linux kurulumu (Türkçe)
-- [platforms/linux.md](platforms/linux.md): Genel Linux kurulumu (İngilizce)
 - [platforms/macos_tr.md](platforms/macos_tr.md): macOS kurulumu (Türkçe)
-- [platforms/macos.md](platforms/macos.md): macOS kurulumu (İngilizce)
-- [RULES.md](../RULES.md): Genel yürütme kuralları
-- [ARCHITECTURE.md](ARCHITECTURE.md): Mimari notları
-- [skills/routing.md](../skills/routing.md): Yönlendirme matrisi
-- [burp-mcp-full/README.md](../burp-mcp-full/README.md): BurpSuite MCP modülü
+- [RULES.md](../RULES.md): Genel yürütme kuralları (İngilizce)
+- [ARCHITECTURE.md](ARCHITECTURE.md): Mimari notları (Çince)
+- [skills/routing.md](../skills/routing.md): Yönlendirme matrisi (İngilizce)
+- [burp-mcp-full/README.md](../burp-mcp-full/README.md): BurpSuite MCP modülü (İngilizce)
 
 ## Lisans
 
