@@ -6,15 +6,16 @@
 
 ## 统计
 
-- 真实项目数：37
+- 真实项目数：38
 - 种子参考数：17
-- 总条目数：54
-- 最近更新：2026-11-11
+- 总条目数：55
+- 最近更新：2026-12-16
 
 ## 按场景分类
 
 ### APK / Android 逆向
 
+- [2026-12-16 政务类 mPaaS APK 离线 1:1 交互复刻](./2026-12-16_android-mpaas-offline-reconstruction.md) — 关键词: mPaaS/Tesseract, PageCache, WebView 离线壳, 模拟登录, 模拟申报
 - [2026-10-09 Android APK 离线授权链与内置载荷分析](./2026-10-09_android-apk-offline-auth-flow.md)
 - [2026-09-29 Android 旧客户端评论目标与重签启动对照 — 关键词: 原生业务身份、评论类型映射、签名对照、真机验收边界](./2026-09-29_android-native-comment-identity-signing-control.md)
 - [2026-09-20 iJiami 加固壳 dyncryptor RC4 变体 + zlib 解密链完整恢复](./2026-09-20_ijiami-dyncryptor-rc4-variant-zlib-recovery.md)
@@ -91,6 +92,10 @@
 
 ## 高频成功模式（按技术）
 
+### mPaaS/Tesseract 动态容器离线复刻
+
+- [PageCache 还原模块字段 → WebView 本地 SPA → 无网络权限 APK → ADB 全流程日志验收](./2026-12-16_android-mpaas-offline-reconstruction.md)
+
 ### 平台无关路由与供应链门禁
 
 - [隔离 worktree、多 PR 祖先闭环、Git-blob AV 审查与 reference/executable CI 边界](./2026-09-03_issue-pr-security-boundary-integration.md)
@@ -143,6 +148,10 @@
 - [前导代码定位密钥后离线解码、每 topic seq + 有界重放 + REST 快照、after-commit 发布](./2026-10-30_js-encrypted-envelope-exchange-playmoney-rebuild.md)
 
 ## 实体倒排（按目标特征）
+
+### mPaaS/Tesseract 政务类动态容器 APK
+
+- [资源表 + 首页 PageCache + 原包布局 → 离线 1:1 壳层与模拟政务服务流程](./2026-12-16_android-mpaas-offline-reconstruction.md)
 
 ### Wails v2 / Go-stripped Windows 桌面应用
 
