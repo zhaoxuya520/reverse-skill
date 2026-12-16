@@ -40,6 +40,23 @@ def main():
     parser.add_argument("--location", default="see evidence_ids")
     args = parser.parse_args()
 
+    enumerations = (
+        ("severity", {"critical", "high", "medium", "low", "info", "n/a", "n/a_re"}),
+        ("status", {"candidate", "validated", "false_positive", "accepted_risk", "superseded"}),
+        ("confidence", {"high", "medium", "low"}),
+    )
+    for name, allowed in enumerations:
+        supplied = getattr(args, name)
+        normalized = supplied.lower()
+        if normalized not in allowed:
+            print(
+                "Error: invalid %s '%s' (allowed: %s)"
+                % (name, supplied, ", ".join(sorted(allowed))),
+                file=sys.stderr,
+            )
+            return 1
+        setattr(args, name, normalized)
+
     case_root = Path(args.case_root)
     evidence_dir = case_root / "evidence"
     report_dir = case_root / "report"
