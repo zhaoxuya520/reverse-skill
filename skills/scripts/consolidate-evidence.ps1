@@ -15,6 +15,15 @@ param(
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path -LiteralPath $CaseRoot)) { Write-Error "CaseRoot not found: $CaseRoot" }
 
+# Enum gates mirror append-evidence.ps1 / skills/ops/evidence-finding-path.md.
+# Consolidation is the promotion path, so Finding status excludes 'observed'.
+$allowedSeverity = @('critical', 'high', 'medium', 'low', 'info', 'n/a', 'n/a_re')
+$allowedStatus = @('candidate', 'validated', 'false_positive', 'accepted_risk')
+$allowedConfidence = @('high', 'medium', 'low')
+if ($allowedSeverity -notcontains $Severity.ToLowerInvariant()) { Write-Error ("Invalid -Severity '{0}' (allowed: {1})" -f $Severity, ($allowedSeverity -join ', ')) }
+if ($allowedStatus -notcontains $Status.ToLowerInvariant()) { Write-Error ("Invalid -Status '{0}' (allowed: {1})" -f $Status, ($allowedStatus -join ', ')) }
+if ($allowedConfidence -notcontains $Confidence.ToLowerInvariant()) { Write-Error ("Invalid -Confidence '{0}' (allowed: {1})" -f $Confidence, ($allowedConfidence -join ', ')) }
+
 $evidenceDir = Join-Path $CaseRoot "evidence"
 $reportDir = Join-Path $CaseRoot "report"
 
