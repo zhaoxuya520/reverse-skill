@@ -220,6 +220,23 @@ class ReviewIntegrityTests(unittest.TestCase):
             path.write_text(path.read_text() + '| WI-001 | Other | cre | sample | binary | pending | E-001 | |\n')
             self.assertIn('workitem.duplicate', self.codes(root))
 
+    def test_malformed_workitem_row_is_reported_not_skipped(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_case(root)
+            path = root / 'workitems.md'
+            # a truncated 7-column row must not vanish silently
+            path.write_text(path.read_text() + '| WI-099 | truncated | cre | x | bin | done | E-001 |\n')
+            self.assertIn('workitem.malformed', self.codes(root))
+
+    def test_workitem_header_and_separator_rows_are_not_malformed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_case(root)
+            codes = self.codes(root)
+            self.assertNotIn('workitem.malformed', codes)
+            self.assertNotIn('workitem.status', codes)
+
     def test_duplicate_report_ids_across_files_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -116,7 +116,21 @@ def parse_workitems(root, issues):
 
     for line_number, line in enumerate(structural_text(path.read_text(encoding="utf-8-sig")).splitlines(), 1):
         cells = split_table_row(line)
+        if len(cells) < 2 or not cells[0]:
+            continue
+        if all(set(cell) <= set("-: ") for cell in cells):
+            continue  # alignment/separator row
+        if "work item" in cells[0].lower() or "status" in [cell.lower() for cell in cells[:6]]:
+            continue  # header row
         if len(cells) < 8 or not WORKITEM_ID.fullmatch(cells[0]):
+            issue(
+                issues,
+                "error",
+                "workitem.malformed",
+                "malformed work item row (need 8 pipe-delimited cells starting with a WI- id): "
+                + line.strip()[:80],
+                "workitems.md:" + str(line_number),
+            )
             continue
         workitem_id = cells[0]
         if workitem_id in records:
