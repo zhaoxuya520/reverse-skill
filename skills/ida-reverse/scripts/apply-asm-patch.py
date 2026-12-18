@@ -36,7 +36,7 @@ from typing import Any
 
 ADDR_RE = re.compile(r"^(0x[0-9a-fA-F]+|[0-9]+)$")
 BYTES_RE = re.compile(r"^([0-9a-fA-F]{2})+$")
-ASM_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_\. ]*$")
+ASM_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_\. ,]*$")
 # Keep patches conservative: no shell-looking payloads in asm text.
 FORBIDDEN_ASM = re.compile(r"[;|&<>$\n\r`]|rm\s|shutdown|reboot", re.I)
 

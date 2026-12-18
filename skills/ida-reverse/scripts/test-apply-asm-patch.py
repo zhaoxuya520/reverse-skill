@@ -75,6 +75,34 @@ def main() -> int:
         code, _, err = run(["--plan", str(shellish), "--dry-run"])
         expect("reject shell-like asm", code != 0, err)
 
+        two_operand = td_path / "two_operand.json"
+        two_operand.write_text(
+            json.dumps(
+                {
+                    "items": [
+                        {"addr": "0x401000", "asm": "mov eax, 1"},
+                        {"addr": "0x401005", "asm": "add rsp, 8"},
+                        {"addr": "0x40100a", "asm": "cmp eax, 1"},
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        code, out, err = run(["--plan", str(two_operand), "--dry-run"])
+        expect(
+            "accept two-operand instructions (doc example)",
+            code == 0 and "validated" in out,
+            err,
+        )
+
+        comma_shellish = td_path / "comma_shellish.json"
+        comma_shellish.write_text(
+            json.dumps({"items": [{"addr": "0x401000", "asm": "mov eax, 1; rm -rf /"}]}),
+            encoding="utf-8",
+        )
+        code, _, err = run(["--plan", str(comma_shellish), "--dry-run"])
+        expect("comma does not weaken shell rejection", code != 0, err)
+
         empty = td_path / "empty.json"
         empty.write_text(json.dumps({"items": []}), encoding="utf-8")
         code, _, err = run(["--plan", str(empty), "--dry-run"])
