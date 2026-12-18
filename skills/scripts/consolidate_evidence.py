@@ -48,6 +48,22 @@ def main():
     if not ids:
         print("Error: no Evidence IDs provided", file=sys.stderr)
         return 1
+    # Enum gates mirror append-evidence.ps1 / skills/ops/evidence-finding-path.md.
+    # Consolidation is the promotion path, so Finding status excludes 'observed'.
+    allowed_severity = {"critical", "high", "medium", "low", "info", "n/a", "n/a_re"}
+    allowed_status = {"candidate", "validated", "false_positive", "accepted_risk"}
+    allowed_confidence = {"high", "medium", "low"}
+    for field, value, allowed in (
+        ("severity", args.severity, allowed_severity),
+        ("status", args.status, allowed_status),
+        ("confidence", args.confidence, allowed_confidence),
+    ):
+        if value.lower() not in allowed:
+            print(
+                f"Error: invalid {field} '{value}' (allowed: {', '.join(sorted(allowed))})",
+                file=sys.stderr,
+            )
+            return 1
     if not re.fullmatch(r"F-[A-Za-z0-9][A-Za-z0-9_-]*", args.finding_id) or any(
         not re.fullmatch(r"E-[A-Za-z0-9][A-Za-z0-9_-]*", eid) for eid in ids
     ):
