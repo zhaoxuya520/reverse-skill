@@ -497,7 +497,7 @@ function Get-ReverseToolCatalog {
             Fallbacks = @(
                 [pscustomobject]@{ Type = 'command'; Value = 'yara' },
                 [pscustomobject]@{ Type = 'path'; Value = 'C:\Program Files\yara\yara.exe' },
-                [pscustomobject]@{ Type = 'file-glob'; Value = (Join-Path $localAppData 'Microsoft\WinGet\Packages\VirusTotal.YARA_*\yara64.exe') }
+                [pscustomobject]@{ Type = 'file-glob'; Value = (Join-ReverseOptionalPath -Path $localAppData -ChildPath 'Microsoft\WinGet\Packages\VirusTotal.YARA_*\yara64.exe') }
             )
         }
         [pscustomobject]@{
@@ -530,7 +530,7 @@ function Get-ReverseSkillRoot {
     [CmdletBinding()]
     param()
 
-    return [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+    return [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($PSScriptRoot, '..', '..'))
 }
 
 function Resolve-ReversePathTemplate {
@@ -617,7 +617,7 @@ function Get-ReverseBootstrapManifestPath {
     [CmdletBinding()]
     param()
 
-    return Join-Path (Get-ReverseSkillRoot) 'scripts\bootstrap-manifest.json'
+    return Join-Path (Get-ReverseSkillRoot) (Join-Path 'scripts' 'bootstrap-manifest.json')
 }
 
 function Get-ReverseBootstrapCatalog {
