@@ -1,63 +1,63 @@
-# 专家角色 → Skill 映射（无多 Agent 服务器）
+# Expert Role → Skill Mapping (no multi-Agent server)
 
-> 角色代号灵感来自 Z3r0 专家队；**实现方式**是 reverse-skill 路由与交接协议，不是进程编排。
+> Role codes are inspired by Z3r0's expert team; the **implementation** is reverse-skill routing and a handoff protocol, not process orchestration.
 
-## 角色表
+## Role Table
 
-| Code | 名称（可本地化） | 职责 | PRIMARY / 工具 skill |
+| Code | Name (localizable) | Responsibility | PRIMARY / tool skill |
 |------|------------------|------|----------------------|
-| **lead** | Lead / 总指挥 | 拆任务、定 scope、阶段门控、汇总报告 | `attack-chain/` 或当前 PRIMARY hub；结束 → `docs-generator/` |
-| **cie** | 情报收集 | 资产发现、暴露面、关系 | `pentest-tools/`（recon）；浏览器 → `browser-automation/`；云面 → `cloud-k8s/` |
-| **cpe** | 渗透验证 | 扫描、利用验证、影响确认 | `pentest-tools/`；API → `api-security/`；AD → `windows-ad/`；无线 → `wifi-wireless/`；库 → `database-security/`；SSO → `identity-federation/`；OT → `ot-ics/` |
-| **cre** | 逆向分析 | 二进制/固件/移动/前端逻辑 | `ida-reverse/` `ghidra-reverse/` `binary-ninja-reverse/` `radare2/` `apk-reverse/` `mobile-reverse/` `macos-reverse/` `js-reverse/` `browser-extension-reverse/` `dotnet-reverse/` `go-rust-reverse/` `firmware-pentest/` `hardware-security/` `malware-analysis/` `protocol-reverse/` `thick-client/` `reverse-engineering/` |
-| **cae** | 代码审计 | 源码/依赖/供应链 | `code-audit/` + `supply-chain-security/` |
-| **cbe** | 蓝队/取证 | 狩猎、检测、IR 伪影 | `threat-hunting/` `digital-forensics/` |
-| **cce** | 密码学 | 算法/协议/密钥误用 | `reverse-engineering` 模式文档 |
-| **llm** | AI 安全 | Prompt/Agent | `llm-security/` |
-| **doc** | 文档官 | 报告/writeup/图 | `docs-generator/` + `diagram-generator/` |
+| **lead** | Lead / commander | Break down tasks, set scope, phase gating, aggregate report | `attack-chain/` or the current PRIMARY hub; finish → `docs-generator/` |
+| **cie** | Intelligence collection | Asset discovery, exposure surface, relationships | `pentest-tools/` (recon); browser → `browser-automation/`; cloud → `cloud-k8s/` |
+| **cpe** | Penetration validation | Scanning, exploit validation, impact confirmation | `pentest-tools/`; API → `api-security/`; AD → `windows-ad/`; wireless → `wifi-wireless/`; database → `database-security/`; SSO → `identity-federation/`; OT → `ot-ics/` |
+| **cre** | Reverse analysis | Binary/firmware/mobile/frontend logic | `ida-reverse/` `ghidra-reverse/` `binary-ninja-reverse/` `radare2/` `apk-reverse/` `mobile-reverse/` `macos-reverse/` `js-reverse/` `browser-extension-reverse/` `dotnet-reverse/` `go-rust-reverse/` `firmware-pentest/` `hardware-security/` `malware-analysis/` `protocol-reverse/` `thick-client/` `reverse-engineering/` |
+| **cae** | Code audit | Source/dependencies/supply chain | `code-audit/` + `supply-chain-security/` |
+| **cbe** | Blue team/forensics | Hunting, detection, IR artifacts | `threat-hunting/` `digital-forensics/` |
+| **cce** | Cryptography | Algorithm/protocol/key misuse | `reverse-engineering` pattern docs |
+| **llm** | AI security | Prompt/Agent | `llm-security/` |
+| **doc** | Documentation officer | Report/writeup/diagrams | `docs-generator/` + `diagram-generator/` |
 
-## Lead 强制协议
+## Mandatory Lead Protocol
 
 ```text
-1. 输出 PRIMARY（master-route）+ lead_role=lead
-2. 写 scope.md（ops/scope-contract）
-3. 指定 specialist_roles[] 与 handoff 条件
-4. 每阶段结束：更新 timeline + workitems；决定继续/换角色/出报告
-5. 禁止跳过 scope 直接 cpe 扫生产
+1. Output PRIMARY (master-route) + lead_role=lead
+2. Write scope.md (ops/scope-contract)
+3. Assign specialist_roles[] and handoff conditions
+4. At the end of each phase: update timeline + workitems; decide continue/switch role/write report
+5. Never skip scope and go straight to cpe scanning production
 ```
 
-## 交接（Handoff）规则
+## Handoff Rules
 
-| 从 → 到 | 触发 | 交付物 |
+| From → To | Trigger | Deliverable |
 |---------|------|--------|
-| lead → cie | 需要资产面 | scope + 已知域名/IP |
-| cie → cpe | 有存活面/服务 | assets 列表 + 端口/URL |
-| cpe → cre | 需逆向校验/客户端逻辑 | 样本路径 + 可疑点 |
-| cre → cpe | 还原出协议/密钥/校验 | 算法说明 + 复现命令 |
-| any → doc | 阶段或任务完成 | Evidence/Finding/Path 草稿 |
-| any → lead | 阻塞/越权/换路径 | timeline 备注 + blocked 原因 |
+| lead → cie | Need asset surface | scope + known domains/IPs |
+| cie → cpe | Live surface/service found | assets list + ports/URLs |
+| cpe → cre | Need reverse validation/client logic | sample path + suspicious points |
+| cre → cpe | Recovered protocol/key/checksum | algorithm notes + reproduction commands |
+| any → doc | Phase or task complete | Evidence/Finding/Path draft |
+| any → lead | Blocked/out of scope/path change | timeline note + blocked reason |
 
-## 单人 Agent 怎么用（特色）
+## How a single Agent uses this (differentiator)
 
-不必真起 6 个 Agent：
+No need to actually start 6 Agents:
 
 ```text
-同一会话内：
-  [lead] 规划
-  [cie] 执行侦察 skill
-  [cpe] 切换 pentest-tools
+In the same session:
+  [lead] plan
+  [cie] execute recon skill
+  [cpe] switch to pentest-tools
   …
-输出时用角色前缀标签，方便 timeline 检索：
+Tag output with role prefixes for timeline searchability:
   [cpe] nuclei high findings → E-003
 ```
 
-## 与 master-route 关系
+## Relationship with master-route
 
-- `master-route` 定 **PRIMARY skill**  
-- `role-map` 定 **谁在当前阶段负责**（可写在 scope.md）  
-- 多阶段任务 PRIMARY 常为 `attack-chain/`，由 lead 再分发  
+- `master-route` decides the **PRIMARY skill**  
+- `role-map` decides **who owns the current phase** (may be written into scope.md)  
+- For multi-phase tasks PRIMARY is often `attack-chain/`, and the lead re-dispatches from there  
 
 ## MUST NOT
 
-- 不要假设存在 Z3r0 会话 API  
-- 不要为角色启动未授权目标的额外扫描  
+- Do not assume a Z3r0 session API exists  
+- Do not start extra scans against unauthorized targets for a role  

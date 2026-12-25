@@ -48,13 +48,13 @@ python3 skills/case-review/scripts/review_case.py work/<case> --format markdown
 
 Confirm that `scope.md`, `timeline.md`, `workitems.md`, and `evidence/` are present. A non-strict review reports scope warnings while a strict review treats warnings as handoff blockers.
 
-## 建议下一步（选一个编号）
+## Suggested next steps (pick one number)
 
-1. 修复 scope.md 中的授权、范围或 network_profile 字段
-2. 继续检查 Evidence 记录的可复现命令和来源
-3. 导出当前 review 结果并附到阶段性报告
-4. 换 JSON 输出接入 CI 或其他审查工具
-5. 暂停，先确认审查范围
+1. Fix the authorization, scope, or network_profile fields in scope.md
+2. Continue checking Evidence records for reproducible commands and provenance
+3. Export the current review result and attach it to the interim report
+4. Switch to JSON output to feed CI or other review tooling
+5. Pause and confirm the review scope first
 
 ### Phase 2: Traceability
 
@@ -75,13 +75,13 @@ Use JSON when another tool needs stable fields:
 python3 skills/case-review/scripts/review_case.py work/<case> --format json
 ```
 
-## 建议下一步（选一个编号）
+## Suggested next steps (pick one number)
 
-1. 补写缺失的 Evidence，并保留原始命令
-2. 将候选 Finding 绑定到 Evidence 后重新审查
-3. 为调用链或攻击链补充 P-id 和 Path 步骤
-4. 生成 Markdown handoff summary
-5. 换回 PRIMARY skill 继续分析
+1. Write the missing Evidence records and keep the original commands
+2. Bind candidate Findings to Evidence, then re-run the review
+3. Add P-ids and Path steps for the call chain or attack chain
+4. Generate a Markdown handoff summary
+5. Switch back to the PRIMARY skill to continue analysis
 
 ### Phase 3: Fixity verification
 
@@ -99,13 +99,13 @@ The PowerShell Evidence helper can record a hash while appending a record:
 powershell -File skills/scripts/append-evidence.ps1 -CaseRoot work\<case> -Id E-001 -Title "Sample hash" -ReproCommand "sha256sum evidence/sample.bin" -ArtifactPath "evidence\sample.bin"
 ```
 
-## 建议下一步（选一个编号）
+## Suggested next steps (pick one number)
 
-1. 修复 hash mismatch 或替换已污染的工作副本
-2. 为未固定的原始文件补充 SHA-256 和 artifact_path
-3. 继续进入报告生成阶段
-4. 导出 JSON 结果供 CI 保存
-5. 暂停并请求人工复核
+1. Fix the hash mismatch or replace the contaminated working copy
+2. Add SHA-256 and artifact_path for unfixed original files
+3. Continue to the report generation phase
+4. Export the JSON result for CI retention
+5. Pause and request human review
 
 ### Phase 4: Handoff
 
@@ -117,18 +117,18 @@ python3 skills/case-review/scripts/review_case.py work/<case> --strict --format 
 
 The command is read-only with respect to the case unless shell redirection is explicitly used to save its output. The review is not legal advice and does not replace organizational evidence handling procedures.
 
-## 建议下一步（选一个编号）
+## Suggested next steps (pick one number)
 
-1. 将通过的 review 结果交给 `docs-generator/` 生成正式报告
-2. 回到 PRIMARY skill 补齐新的分析证据
-3. 归档 Markdown 和 JSON review 结果
-4. 暂停并请求人工复核
+1. Hand the passing review result to `docs-generator/` for the formal report
+2. Return to the PRIMARY skill to fill in new analysis evidence
+3. Archive the Markdown and JSON review results
+4. Pause and request human review
 
 ## Language behavior contract
 
 - Internal reasoning, tool selection, and phase control: English.
-- User-visible messages, section labels, reports, and next-step menus: Chinese unless the user requests another language.
-- Default bilingual labels place Chinese first and English second, separated by `/`.
+- User-visible messages, section labels, reports, and next-step menus: English unless the user requests another language.
+- Default bilingual labels place the local language first and English second, separated by `/`.
 
 ## Bootstrap boundary
 
@@ -148,10 +148,10 @@ This skill has no third-party dependency. If Python 3 is unavailable, the only a
 - [SWGDE Best Practices for Computer Forensic Acquisitions](https://www.swgde.org/documents/published-complete-listing/17-f-002-2-1/)
 - [SWGDE Best Practices for Archiving Digital and Multimedia Evidence](https://www.swgde.org/documents/published-complete-listing/19-f-003-best-practices-for-archiving-digital-and-multimedia-evidence/)
 
-## 任务完成自检
+## Task Completion Self-Check
 
-- [ ] 我是否审查了 scope.md、timeline.md、workitems.md 和 evidence/？
-- [ ] 所有 Finding 是否引用了现存 Evidence？
-- [ ] 所有 Path 是否包含合法 path_type 和 Evidence 引用？
-- [ ] 是否执行了 hash verification，或记录了未执行原因？
-- [ ] 是否以 strict 模式重新运行并保存了 review 结果？
+- [ ] Did I review scope.md, timeline.md, workitems.md, and evidence/?
+- [ ] Do all Findings reference existing Evidence?
+- [ ] Do all Paths include a valid path_type and Evidence reference?
+- [ ] Was hash verification performed, or was the reason for skipping recorded?
+- [ ] Was the review re-run in strict mode and the result saved?

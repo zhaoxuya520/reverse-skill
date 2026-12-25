@@ -1,57 +1,57 @@
-# [种子] Unity IL2CPP 游戏逆向 → 还原元数据 + 修改逻辑
+# [seed] Unity IL2CPP game reverse → recover metadata + modify logic
 
-## 场景分类
-游戏安全 / 移动逆向
+## Scenario category
+Game security / mobile reverse
 
-## 目标概述
-一个 Unity 打包的 Android 游戏（IL2CPP 模式），游戏内购或核心算法在 C# 编写但已编译成 native。需要还原方法名、定位关键逻辑、改动 / hook 实现修改。
+## Target overview
+A Unity-built Android game (IL2CPP mode) where in-app purchases or core algorithms are written in C# but compiled to native. Recover method names, locate the key logic, and modify behavior via patching / hooking.
 
-## 完整执行链路
+## Full execution chain
 
-1. 拆包 APK，确认是 IL2CPP
+1. Unpack the APK and confirm IL2CPP
    ```bash
    unzip target.apk -d apk
-   ls apk/lib/arm64-v8a/        # 看到 libil2cpp.so 即 IL2CPP
+   ls apk/lib/arm64-v8a/        # seeing libil2cpp.so means IL2CPP
    ls apk/assets/bin/Data/Managed/Metadata/
-   # 关键文件: global-metadata.dat
+   # key file: global-metadata.dat
    ```
-2. 用 **Il2CppDumper** 还原元数据
+2. Recover metadata with **Il2CppDumper**
    ```bash
    Il2CppDumper libil2cpp.so global-metadata.dat output/
-   # 产物：DummyDll/ + script.json + il2cpp.h + dump.cs
+   # output: DummyDll/ + script.json + il2cpp.h + dump.cs
    ```
-3. 把 IDA 的 IL2CPP 脚本（`ida_with_struct.py`）跑一遍
-   - 加载 libil2cpp.so → File → Script File → 选 ida_with_struct.py → 选 script.json
-   - IDA 现在能看到 C# 方法名、签名、字符串
-4. 在 dump.cs 里按业务关键字搜（`AddCoin` / `OnPurchase` / `Verify` / `IsVip` / `CheckSign`）
-5. 拿到关键方法的偏移 → IDA 跳过去看反汇编 / 反编译
-6. 选择修改方式：
-   - **静态 patch**：直接 IDA 把判断改成 `mov w0, #1; ret`
-   - **动态 hook**：Frida 接 il2cpp 方法（用 Frida-Il2CppBridge）
-7. 重打包验证 / 注入验证
+3. Run the IDA IL2CPP script (`ida_with_struct.py`)
+   - Load libil2cpp.so → File → Script File → select ida_with_struct.py → select script.json
+   - IDA now shows C# method names, signatures, and strings
+4. Search dump.cs for business keywords (`AddCoin` / `OnPurchase` / `Verify` / `IsVip` / `CheckSign`)
+5. Get the offset of the key method → jump there in IDA to inspect disassembly / decompilation
+6. Choose a modification method:
+   - **Static patch**: change the check directly in IDA to `mov w0, #1; ret`
+   - **Dynamic hook**: attach Frida to the il2cpp method (use Frida-Il2CppBridge)
+7. Verify by repackaging / injection
 
-## 踩坑记录
+## Pitfall log
 
-| 问题 | 原因 | 解决方案 | 耗时 |
+| Problem | Cause | Fix | Time spent |
 |------|------|---------|------|
-| Il2CppDumper 报 metadata 版本不支持 | 新版 Unity 改了 metadata 格式 | 升级 Il2CppDumper 到最新 / 用 Il2CppInspectorRedux 替代 | 30min |
-| global-metadata.dat 加密了 | 用了 AntiCheatToolkit / 自定义加密 | 找游戏初始化时的解密函数（通常在 il2cpp_init 周围）→ Frida 在 mmap 后 dump | 2h |
-| dump.cs 看到方法名但 IDA 没匹配 | script.json 与 so 不一致 | 必须用同一次 dump 的产物；换 IDA 时清缓存 | 20min |
-| Frida hook IL2CPP 方法报错 | IL2CPP 方法不是标准 Java/ObjC，要算 method offset | 用 frida-il2cpp-bridge 库，不要硬写 Interceptor.attach | 1h |
-| Patch 后游戏闪退 | 校验文件 hash 或 anti-tamper | 找 hash 校验逻辑也 patch 掉，或用 hook 不改文件 | 2h |
-| 重打包后启动崩溃 | apksigner v2 签名不能改字节后再签 | 删 META-INF + apktool b + apksigner sign 一气 | 30min |
+| Il2CppDumper reports unsupported metadata version | Newer Unity changed the metadata format | Upgrade Il2CppDumper to latest / substitute Il2CppInspectorRedux | 30min |
+| global-metadata.dat is encrypted | Uses AntiCheatToolkit / custom encryption | Find the game's init-time decrypt function (usually around il2cpp_init) → dump with Frida after mmap | 2h |
+| dump.cs has method names but IDA does not match | script.json inconsistent with the so | Must use artifacts from the same dump; clear the cache when switching IDA | 20min |
+| Frida hook on IL2CPP method errors | IL2CPP methods are not standard Java/ObjC; method offsets must be computed | Use the frida-il2cpp-bridge library; do not hand-write Interceptor.attach | 1h |
+| Game crashes after patch | File hash validation or anti-tamper | Find and patch the hash-check logic too, or hook instead of modifying files | 2h |
+| Launch crash after repackaging | apksigner v2 signatures cannot be applied after modifying bytes | Delete META-INF + apktool b + apksigner sign in one pass | 30min |
 
-## 工具链发现
+## Toolchain findings
 
-- **Il2CppDumper** 老牌但仍是默认选择
-- **Il2CppInspectorRedux** 更现代，支持新 Unity，能输出 IDA / Ghidra / Binary Ninja 多种插件脚本
-- **frida-il2cpp-bridge** 是 IL2CPP 上 hook 的事实标准，比裸 Frida 强 N 倍
-- **DnSpy** / **dnSpyEx** 用于看 DummyDll（dump 出来的伪 .NET assembly）
-- **UnityCheat** 系列辅助工具（GameGuardian 系不展开）
+- **Il2CppDumper** is old but still the default choice
+- **Il2CppInspectorRedux** is more modern, supports new Unity, and can emit plugin scripts for IDA / Ghidra / Binary Ninja
+- **frida-il2cpp-bridge** is the de facto standard for hooking IL2CPP, N times stronger than raw Frida
+- **DnSpy** / **dnSpyEx** are for viewing DummyDll (the pseudo .NET assemblies produced by the dump)
+- **UnityCheat** family helper tools (GameGuardian line not covered here)
 
-## 关键代码/命令
+## Key code/commands
 
-frida-il2cpp-bridge hook 示例：
+frida-il2cpp-bridge hook example:
 
 ```typescript
 // hook.ts
@@ -64,7 +64,7 @@ Il2Cpp.perform(() => {
     const PlayerData = Assembly.class("PlayerData");
     PlayerData.method("AddCoin").implementation = function (n: number) {
         console.log("[+] AddCoin called with:", n);
-        return this.method("AddCoin").invoke(99999); // 改成 99999
+        return this.method("AddCoin").invoke(99999); // change to 99999
     };
 
     // hook instance method
@@ -77,59 +77,59 @@ Il2Cpp.perform(() => {
 ```
 
 ```bash
-# 编译 + 注入
+# Compile + inject
 npm install frida-il2cpp-bridge
 frida-compile hook.ts -o hook.js
 frida -U -f com.target.game -l hook.js --no-pause
 ```
 
-IDA 静态 patch：
+IDA static patch:
 
 ```text
-1. 打开 libil2cpp.so，跑 il2cpp_load_metadata.py
-2. 跳到 dump.cs 中 IsPurchaseValid 对应的偏移
-3. 函数开头改成 MOV W0, #1; RET（ARM64）
-4. Apply Patches → Save → 替换回 APK → 重签名
+1. Open libil2cpp.so and run il2cpp_load_metadata.py
+2. Jump to the offset for IsPurchaseValid in dump.cs
+3. Change the function prologue to MOV W0, #1; RET (ARM64)
+4. Apply Patches → Save → replace back into the APK → re-sign
 ```
 
-## 对本包的改进建议
+## Improvement suggestions for this package
 
-- `reverse-engineering/SKILL.md` 已覆盖 Unity，但缺 IL2CPP **完整工作链** 案例
-- `reverse-engineering/references/il2cpp-cheatsheet.md` 单独成文：dump 工具对比、frida-bridge 模板、加密 metadata 处理
-- bootstrap manifest 增加 frida-il2cpp-bridge
+- `reverse-engineering/SKILL.md` covers Unity but lacks a **complete IL2CPP workflow** case
+- `reverse-engineering/references/il2cpp-cheatsheet.md` as its own doc: dump tool comparison, frida-bridge templates, encrypted metadata handling
+- Add frida-il2cpp-bridge to bootstrap manifest
 
-## 可复用的模式/脚本片段
+## Reusable patterns/script snippets
 
-**IL2CPP 标准流程**：
+**Standard IL2CPP flow**:
 
 ```text
-1. 确认 IL2CPP（看 lib/abi 下有无 libil2cpp.so）
-2. 找到 metadata（assets/bin/Data/Managed/Metadata/global-metadata.dat 或被加密）
-3. Il2CppDumper / Inspector 还原
-4. IDA + 脚本带回元信息
-5. dump.cs 搜业务关键词
-6. 选择 patch 还是 hook
-7. 验证（启动 + 实际场景）
+1. Confirm IL2CPP (check for libil2cpp.so under lib/abi)
+2. Find metadata (assets/bin/Data/Managed/Metadata/global-metadata.dat, or encrypted)
+3. Recover with Il2CppDumper / Inspector
+4. Bring metadata info back into IDA with the script
+5. Search dump.cs for business keywords
+6. Choose patch or hook
+7. Verify (launch + real scenario)
 ```
 
-**加密 metadata 处理**：
+**Handling encrypted metadata**:
 
 ```text
-1. Frida 在 fopen/open 系调用上挂钩，看谁读 global-metadata.dat
-2. 在 mmap/read 后 dump 内存里已解密的元数据
-3. 把 dump 出来的内存当 metadata 喂给 Il2CppDumper
+1. Hook the fopen/open family with Frida and see who reads global-metadata.dat
+2. Dump the already-decrypted metadata from memory after mmap/read
+3. Feed the dumped memory to Il2CppDumper as metadata
 ```
 
-## 进化动作
-- [ ] reverse-engineering/references 增加 il2cpp 完整章节
-- [ ] bootstrap-manifest 加入 frida-il2cpp-bridge / Il2CppInspectorRedux
-- [x] 路由矩阵已含 Unity / IL2CPP
+## Evolution actions
+- [ ] Add a complete il2cpp chapter to reverse-engineering/references
+- [ ] Add frida-il2cpp-bridge / Il2CppInspectorRedux to bootstrap-manifest
+- [x] Routing matrix already includes Unity / IL2CPP
 
-## 环境信息
-- Windows / macOS（运行 Il2CppDumper 用），目标设备 Android arm64
-- IDA Pro 7.7+ 或 Ghidra 11+
+## Environment info
+- Windows / macOS (to run Il2CppDumper), target device Android arm64
+- IDA Pro 7.7+ or Ghidra 11+
 - frida-tools 16.x, frida-il2cpp-bridge 0.9+
-- Unity 版本: 2019.x - 2022.x（不同版本 metadata 格式略异）
+- Unity versions: 2019.x - 2022.x (metadata format differs slightly across versions)
 
-## 脱敏要求
-本条目为种子数据，基于公开技术模式编写，不涉及任何真实游戏。包名 `com.target.game` 为占位符。
+## Sanitization requirements
+This entry is seed data written from public technique patterns and involves no real game. The package name `com.target.game` is a placeholder.

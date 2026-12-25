@@ -1,93 +1,93 @@
 ---
 name: cjk-adjacent-ascii-word-boundary-routing-failure
-description: 中文紧贴 ASCII 关键词时 \b 边界静默失效，路由回退兜底；.NET 与 Python 两个引擎同样受影响
+description: \b boundaries silently fail when Chinese text is adjacent to an ASCII keyword, so routing falls back; both .NET and Python engines are affected
 metadata:
   type: project
 ---
 
-# 中文紧贴 ASCII 关键词导致 \b 词边界失效（路由层静默回退）
+# Chinese adjacent to an ASCII keyword breaks \b word boundaries (silent routing fallback)
 
-**日期**: 2026-10-16
-**场景分类**: 其他（工具/路由层缺陷，非目标逆向）
-**目标**: 本地逆向技能路由包自身（非外部目标）
+**Date**: 2026-10-16
+**Scenario category**: Other (tool/routing-layer defect, not target reverse)
+**Target**: the local reverse-skill routing package itself (no external target)
 
-## 背景
+## Background
 
-用真实中文任务描述调用路由器时，明显属于某个具体路由的任务却落到 `fallback`（通用兜底）。
-官方回归基准全绿（178/178），说明缺陷不在规则内容，而在**匹配语义**。
+When calling the router with a real Chinese task description, a task clearly belonging to a specific route landed on `fallback` (the generic catch-all).
+The official regression benchmark was all green (178/178), showing the defect is not in the rule content but in the **matching semantics**.
 
-## 根因
+## Root cause
 
-`.NET`（PowerShell `-match`）与 Python 3 `re` 的 `\w` 在 Unicode 字符串下**都包含 CJK 字符**，
-因此 `\b`（词边界）在「汉字紧贴 ASCII 关键词」时**两边都是 word 字符 ⇒ 无边界 ⇒ 断言不成立**：
+`.NET` (PowerShell `-match`) and Python 3 `re` both treat `\w` as **including CJK characters** in Unicode strings,
+so `\b` (word boundary) **sees word characters on both sides ⇒ no boundary ⇒ the assertion fails** when a Chinese character is adjacent to an ASCII keyword:
 
 ```
-输入「分析这个APK有没有加固」
-  "个"(CJK, \w) 与 "a"(ASCII, \w) 相邻 ⇒ 不是词边界
-  \bapk\b 不成立 ⇒ 所有提该路由的规则全不命中 ⇒ 落兜底
+Input "analyze whether this APK is hardened" (Chinese text glued to APK)
+  "个"(CJK, \w) adjacent to "a"(ASCII, \w) ⇒ not a word boundary
+  \bapk\b does not hold ⇒ no rule for that route matches ⇒ falls back
 ```
 
-**为什么基准没发现**：既有 103 条中文用例**全部用空格隔开** ASCII 关键词（如「安卓 APK 加固」），
-从未覆盖「汉字紧贴」这种真实输入习惯。**基准的覆盖盲区，比缺陷本身更值得记。**
+**Why the benchmark missed it**: all 103 existing Chinese cases **separate ASCII keywords with spaces** (e.g. "安卓 APK 加固" — Chinese word, space, keyword, space, Chinese word),
+never covering the real-input habit of "Chinese adjacent". **The benchmark's coverage blind spot is more worth recording than the defect itself.**
 
-## 量化
+## Quantification
 
-| 引擎 | 修复前 | 修复后 |
+| Engine | Before fix | After fix |
 |------|--------|--------|
-| PowerShell（.NET Regex） | 11/20 正确 | 18/20 |
-| Python（bash 路由入口用它） | **0/8 正确** | **8/8** |
+| PowerShell (.NET Regex) | 11/20 correct | 18/20 |
+| Python (used by the bash routing entry) | **0/8 correct** | **8/8** |
 
-两个平台读同一份规则文件 ⇒ 一次修复同时覆盖两边。剩余 2 条不匹配是**有意保留**：
-裸 `so` / `elf`（不带点号）不匹配 —— 加了会误伤英文常用词。
+Both platforms read the same rule file ⇒ one fix covers both sides. The remaining 2 non-matches are **intentionally kept**:
+bare `so` / `elf` (without a dot) do not match — adding them would cause false hits on common English words.
 
-## 修复
+## Fix
 
-把 `must` / `mustAll` / `exclude` 里的 `\b` 全部换成 **ASCII-only 边界断言**：
+Replace every `\b` in `must` / `mustAll` / `exclude` with an **ASCII-only boundary assertion**:
 
 ```
 \bX\b   ->   (?<![A-Za-z0-9_])X(?![A-Za-z0-9_])
 ```
 
-要点：
-- **只动正则字段**，`note`（说明文字）里的 `\b` 保持原样（那是散文，不是正则）。
-- 判定某个 `\b` 是前边界还是后边界时，**优先看左邻字符**：左邻是 ASCII word char ⇒ 后边界；
-  否则右邻是 word char ⇒ 前边界。实测按「优先看右邻」实现会把 `ad\b.?cs` 这种判错，导致 `.` 匹配不上。
-- 改完必须跑回归基准（本次 178 → 197 仍全绿）。
+Key points:
+- **Change only the regex fields**; keep `\b` in `note` (prose) as is (that is prose, not regex).
+- When deciding whether a given `\b` is a leading or trailing boundary, **look at the left neighbor first**: if the left neighbor is an ASCII word char ⇒ trailing boundary;
+  otherwise if the right neighbor is a word char ⇒ leading boundary. Measured: implementing "look at the right neighbor first" misjudges cases like `ad\b.?cs`, so `.` fails to match.
+- After the change you must run the regression benchmark (178 → 197 this time, still all green).
 
-## 踩坑记录
+## Pitfall log
 
-| 问题 | 原因 | 解决方案 | 耗时 |
+| Problem | Cause | Fix | Time spent |
 |------|------|---------|------|
-| 替换后 JSON 非法 | 磁盘上正则 `\b` 是**3 个字符**（转义反斜杠 + b），按 2 字符替换会吃掉 `\` | 二进制/精确匹配 3 字符序列 | 20 min |
-| 改完文件 diff 巨大 | Python text mode 读写把换行符转换了 | **二进制读写**，不做换行转换 | 15 min |
-| 基准全绿但功能坏 | 基准用例与真实输入习惯不一致（带空格 vs 不带） | 补 15 条「无空格」用例锁定回归 | 10 min |
+| JSON invalid after replacement | On disk the regex `\b` is **3 characters** (escaped backslash + b); a 2-character replacement eats the `\` | Binary/exact match of the 3-character sequence | 20 min |
+| Enormous file diff after the change | Python text-mode read/write converted line endings | **Binary read/write**, no newline conversion | 15 min |
+| Benchmark all green but functionality broken | Benchmark cases do not match real input habits (spaced vs unspaced) | Add 15 "no-space" cases to lock the regression | 10 min |
 
-## 可复用的模式
+## Reusable patterns
 
-**「基准全绿 ≠ 功能正确」的判据**：用**真实用户措辞**（而非用例措辞）抽样跑一遍。
-本例的真实措辞特征就是「中英文之间无空格」。任何做文本匹配的系统都该问一句：
-「我的测试输入和用户真实输入，在**分词边界**上一样吗？」
+**Criterion for "benchmark all green ≠ functionality correct"**: sample-run with **real user phrasing** (not test-case phrasing).
+In this case the real phrasing characteristic is "no space between Chinese and English". Any text-matching system should ask:
+"Are my test inputs and the user's real inputs the same at the **tokenization boundary**?"
 
-## 对本包的改进建议
+## Improvement suggestions for this package
 
-- 基准用例应显式包含「同一关键词的两种写法（带空格 / 紧贴）」作为**配对用例**，避免单侧覆盖造成的假绿。
-- 若上游采纳，规则层建议统一用 `(?<![A-Za-z0-9_])` 而非 `\b`，因为本包面向**中英混排**用户。
-- `references/` 里可补一页「Unicode 词边界陷阱」（含 JS 侧同样问题：JS 的 `\w` 是 ASCII-only，所以 JS 实现**没有**这个 bug —— 三引擎行为不一致本身是坑）。
+- Benchmark cases should explicitly include "two spellings of the same keyword (spaced / adjacent)" as **paired cases**, to avoid false green from one-sided coverage.
+- If upstream accepts, the rule layer should uniformly use `(?<![A-Za-z0-9_])` rather than `\b`, because this package targets **mixed Chinese-English** users.
+- `references/` could gain a page on "Unicode word-boundary traps" (including the same problem on the JS side: JS `\w` is ASCII-only, so the JS implementation does **not** have this bug — the three-engine inconsistency is itself a pitfall).
 
-## 进化动作
+## Evolution actions
 
-- [x] 新增了 pitfalls 记录
-- [x] 更新了路由矩阵（R3 关键词缺口同步补齐）
-- [ ] 更新了 tool-index
-- [ ] 更新了 bootstrap-manifest
-- [ ] 更新了子 skill 文档
+- [x] Added pitfalls entries
+- [x] Updated the routing matrix (R3 keyword gaps filled in at the same time)
+- [ ] Updated tool-index
+- [ ] Updated bootstrap-manifest
+- [ ] Updated sub-skill docs
 
-## 环境信息
+## Environment info
 
 - OS: win32 x64
-- 工具版本: PowerShell 5.1 / Node 26 / Python 3.10-3.14
-- 目标平台/版本: 本地路由包 v1.0.1
+- Tool versions: PowerShell 5.1 / Node 26 / Python 3.10-3.14
+- Target platform/version: local routing package v1.0.1
 
 ---
 
-<!-- [进化统计] 本次新增模式: 1（跨引擎 Unicode 词边界） | 本次修复工具链问题: 1 -->
+<!-- [evolution stats] New patterns this time: 1 (cross-engine Unicode word boundaries) | Toolchain issues fixed this time: 1 -->

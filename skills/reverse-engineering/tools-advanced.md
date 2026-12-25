@@ -174,64 +174,64 @@ Free, open-source alternative to BinDiff, runs as IDA plugin.
 
 ## Deobfuscation Frameworks
 
-> OLLVM 脱密的完整工作流、变种生态和社区工具调研见 [ollvm-deobfuscation.md](references/ollvm-deobfuscation.md)。
+> For the complete OLLVM deobfuscation workflow, the variant ecosystem, and community tool research, see [ollvm-deobfuscation.md](references/ollvm-deobfuscation.md).
 
-### d810-ng (IDA) — 本地首选
+### d810-ng (IDA) — local first choice
 
-D-810 的现代维护版（Next Generation），集成 **Z3 SMT** 求解器，覆盖 OLLVM / Tigress / Hodur(PlugX) / Approov 多种变种。
+The modern maintained fork of D-810 (Next Generation), integrating the **Z3 SMT** solver and covering OLLVM / Tigress / Hodur(PlugX) / Approov variants.
 
 ```text
 Capabilities:
 - MBA simplification (Z3-verified): (a ^ b) + 2*(a & b) → a + b
 - Opaque predicate removal (Pred0/PredFF/PredSetz/PredSetnz)
 - Constant folding (22 rules)
-- Control flow unflattening (多种 unflattener):
+- Control flow unflattening (multiple unflatteners):
   * Unflattener           → O-LLVM (switch/if-chain)
   * UnflattenerSwitchCase → Tigress (m_jtbl)
   * UnflattenerTigressIndirect → Tigress (m_ijmp)
   * HodurUnflattener      → Hodur/PlugX (while(1) + jnz state)
-  * BadWhileLoop          → Approov (0xF6000–0xF6FFF 状态常量)
-- Hacker's Delight 位运算等价
-- PlugX (Hodur) 恶意软件专用 MBA 模式
+  * BadWhileLoop          → Approov (0xF6000–0xF6FFF state constants)
+- Hacker's Delight bitwise identities
+- PlugX (Hodur) malware-specific MBA patterns
 
-Installation: clone → 复制到 IDA plugins 目录 → Ctrl-Shift-D 加载
+Installation: clone → copy into the IDA plugins directory → load with Ctrl-Shift-D
 Source: https://github.com/w00tzenheimer/d810-ng
 ```
 
-### obpo-plugin (IDA) — 效果最强，云插件
+### obpo-plugin (IDA) — strongest results, cloud plugin
 
-基于 Hex-Rays **microcode** + 数据流跟踪 + 程序切片 + 混合执行（concolic）。社区公认效果最强之一。
+Built on Hex-Rays **microcode** plus data-flow tracking, program slicing, and concolic execution. Widely regarded as one of the strongest options available.
 
 ```text
-- 在 microcode 层优化反编译输出（不是改 ASM）
-- 支持 IDA 7.5-7.7 + Hex-Rays，多架构 (ARM/ARM64/x86/x64/PPC/MIPS)
-- 云插件：目标函数上传 obpo-server 处理（核心闭源，插件免费）
-- ⚠️ 敏感样本慎用（二进制上传云服务）
-- 用法：右键 dispatcher → OBPO → Mark and process function
+- Optimizes decompiler output at the microcode level (it does not rewrite ASM)
+- Supports IDA 7.5-7.7 + Hex-Rays, multi-architecture (ARM/ARM64/x86/x64/PPC/MIPS)
+- Cloud plugin: the target function is uploaded to obpo-server for processing (core is closed source; the plugin is free)
+- Warning: avoid on sensitive samples (the binary is uploaded to a cloud service)
+- Usage: right-click the dispatcher → OBPO → Mark and process function
 Source: https://github.com/obpo-project/obpo-plugin
 ```
 
-### ollvm-unflattener — Miasm 纯脚本
+### ollvm-unflattener — pure Miasm script
 
-无 IDA 依赖，基于 Miasm 符号执行，BFS 多层处理，支持 x86/x64 Win/Linux。
+No IDA dependency; built on Miasm symbolic execution with BFS multi-layer processing; supports x86/x64 on Windows/Linux.
 
 ```bash
 git clone https://github.com/cdong1012/ollvm-unflattener
 pip install -r requirements.txt   # miasm, graphviz, keystone-engine
-python unflattener -i <input> -o <output> -t <func_addr> -a   # -a 自动多层
+python unflattener -i <input> -o <output> -t <func_addr> -a   # -a enables automatic multi-layer
 ```
 
 ### ollvm-breaker (Binary Ninja)
 
-Binary Ninja 去平坦化，仓库自带 Android 加固样本 `libvdog.so` 实战。Source: amimo/ollvm-breaker
+Binary Ninja unflattening, with a worked example on the bundled Android-hardened sample `libvdog.so`. Source: amimo/ollvm-breaker
 
-### DeObfBR — BR 混淆专项
+### DeObfBR — indirect-branch (BR) obfuscation specialist
 
-专门去除 Goron/Arkari 风格的 BR（间接分支）混淆。简易技巧：设置数据段只读可部分对抗。Source: Mrack/DeObfBR
+Dedicated removal of Goron/Arkari-style BR (indirect branch) obfuscation. A simple countermeasure: marking the data segment read-only defeats part of it. Source: Mrack/DeObfBR
 
 ### deollvm — ARM64 Unicorn
 
-无 IDA 时处理 ARM64 .so 的备选，基于 Unicorn。Source: GeT1t/deollvm
+The fallback for ARM64 `.so` work when IDA is unavailable, built on Unicorn. Source: GeT1t/deollvm
 
 ### GOOMBA (Ghidra)
 

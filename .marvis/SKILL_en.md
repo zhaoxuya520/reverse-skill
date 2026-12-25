@@ -1,6 +1,6 @@
 ---
 name: reverse-skill-router
-description: Route APK, binary, JS, traffic, CTF, and authorized security analysis tasks. 支持APK、二进制、JS、流量、CTF等安全分析任务路由。
+description: Route APK, binary, JS, traffic, CTF, and authorized security analysis tasks.
 ---
 
 # Reverse Skill Router Entry
