@@ -1,23 +1,23 @@
 ---
 name: ctf-sandbox
-description: Thin PRIMARY for CTF / AWD / 靶场 multi-type orchestration. Hands off to the sidecar CTF-Sandbox-Orchestrator. Use when the user says CTF, AWD, 靶场, or 比赛题 and no more specific pwn/APK/IDA route already won.
+description: Thin PRIMARY for CTF / AWD / sandbox-arena multi-type orchestration. Hands off to the sidecar CTF-Sandbox-Orchestrator. Use when the user says CTF, AWD, sandbox arena, or competition challenge and no more specific pwn/APK/IDA route already won.
 ---
 
 # CTF sandbox entry (sidecar, not a second router)
 
-## ACTION REQUIRED（读完后立刻执行）
+## ACTION REQUIRED (run immediately after reading)
 
-1. `NOW`: 跑 `../scripts/case-init.ps1`；`auth.status=granted` 前禁止对真实外网 ACT。竞赛/靶场用 `-NetworkProfile lab` 或 `offline`。
-2. `NOW`: 打开包根下的 `../../CTF-Sandbox-Orchestrator/ctf-sandbox-orchestrator/SKILL.md`，按它的 sandbox 假设继续。
-3. `MUST NOT` 把 40+ 个 `competition-*` 子技能写进 `routing.json`。本入口只是一条 PRIMARY 门闩。
-4. `ACT`: 由 orchestrator 选一个 downstream `competition-*`。具体题型已明确时（pwn/ROP、APK、IDA）应已由 `routing.json` 更靠前的规则赢下，不要再抢。
+1. `NOW`: run `../scripts/case-init.ps1`; no ACT against the real internet before `auth.status=granted`. For competitions/sandbox arenas use `-NetworkProfile lab` or `offline`.
+2. `NOW`: open `../../CTF-Sandbox-Orchestrator/ctf-sandbox-orchestrator/SKILL.md` at the package root and continue under its sandbox assumptions.
+3. `MUST NOT` write the 40+ `competition-*` sub-skills into `routing.json`. This entry is only a single PRIMARY gate.
+4. `ACT`: let the orchestrator pick one downstream `competition-*`. When the challenge type is already clear (pwn/ROP, APK, IDA), an earlier rule in `routing.json` should already have won; do not take over.
 
-## 为什么单独一层
+## Why a separate layer
 
-`CTF-Sandbox-Orchestrator/` 是 **GPL 旁路包**，授权默认是沙箱内部。核心路由包仍是 MIT + `scope.md` 门禁。本 skill 只做关键词入口，不把竞赛树并进核心。
+`CTF-Sandbox-Orchestrator/` is a **GPL side package**; authorization defaults to sandbox-internal. The core routing package remains MIT + `scope.md` gating. This skill only provides a keyword entry point and does not merge the competition tree into the core.
 
-## 任务完成自检（声称完成前 MUST 通过）
+## Completion checklist (MUST pass before claiming done)
 
-- [ ] 我是否先走了 case-init / scope，而不是把“用户说了 CTF”当成已授权外网？
-- [ ] 我是否打开了 sidecar orchestrator，而不是把 40 个子技能当 PRIMARY？
-- [ ] 若任务其实是 pwn/APK/IDA，我是否让更具体的 PRIMARY 接手？
+- [ ] Did I go through case-init / scope first, instead of treating "the user said CTF" as internet authorization?
+- [ ] Did I open the sidecar orchestrator instead of treating the 40 sub-skills as PRIMARY?
+- [ ] If the task is actually pwn/APK/IDA, did I let the more specific PRIMARY take over?

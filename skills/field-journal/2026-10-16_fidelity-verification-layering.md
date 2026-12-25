@@ -1,37 +1,37 @@
 ---
 name: fidelity-verification-layering
-description: 1:1 复刻的保真验证要分三层：实现有无 → 数值一致 → 响应结构一致。前两层全绿仍会漏掉字段级差异
+description: Fidelity verification of a 1:1 clone must be layered three deep: implemented or not → values match → response structure matches. The first two all-green still miss field-level differences
 metadata:
   type: project
 ---
 
-# 保真验证要分三层（前两层全绿，第三层才抓到问题）
+# Fidelity verification needs three layers (first two all green, only the third caught the problems)
 
-**日期**: 2026-10-16
-**场景分类**: Web / API（1:1 复刻验收）
-**目标**: `{target_domain}`（原站）与其自研复刻版
+**Date**: 2026-10-16
+**Scenario category**: Web / API (1:1 clone acceptance)
+**Target**: `{target_domain}` (original site) and its in-house clone
 
-## 背景
+## Background
 
-复刻版已由另一条独立路径完成。为验收保真度，逐层加深核对，**每一层都给出不同结论**：
+The clone had already been completed via another independent path. To accept its fidelity, check layer by layer, **each layer giving a different conclusion**:
 
-| 层 | 检查内容 | 结果 |
+| Layer | What it checks | Result |
 |---|---|---|
-| **L1 实现有无** | 端点/功能是否都做了 | 22/22 全覆盖 → 看着没问题 |
-| **L2 数值一致** | 关键常量是否与原站一致（档位、系数、枚举、时限） | **逐字一致**（含"此前是 0.675 拟合值，已按原站改正"这类自查痕迹）→ 看着非常到位 |
-| **L3 响应结构一致** | 每个端点的**响应体字段结构** | **抓到 3 处差异** —— 某端点缺 8 个字段、另两个各缺 2-3 个 |
+| **L1 implemented or not** | Are all endpoints/features present | 22/22 full coverage → looks fine |
+| **L2 values match** | Do key constants match the original (tiers, coefficients, enums, time limits) | **character-for-character identical** (including self-check traces like "previously a 0.675 fitted value, corrected to match the original") → looks very thorough |
+| **L3 response structure matches** | The **response body field structure** of each endpoint | **3 differences caught** — one endpoint missing 8 fields, two others missing 2-3 each |
 
-**L3 的发现举例**（同类问题的一般形态）：
-- 配置端点：复刻版返回 6 个字段，原站返回 11 个 —— **缺** `usage` / `constants` / `uploadBlocked` / `suspendedUntil` / 第二组常量 …
-- 知识库端点：**缺** `categories` / `quota` / `revealedToday`（配额与"今日已展开数" —— 前端展示"还能看几条"的依据）
-- 素材端点：**缺** `total` / `quota`
+**Examples of L3 findings** (the general shape of this class of problem):
+- Config endpoint: the clone returned 6 fields, the original returns 11 — **missing** `usage` / `constants` / `uploadBlocked` / `suspendedUntil` / a second set of constants …
+- Knowledge-base endpoint: **missing** `categories` / `quota` / `revealedToday` (quota and "number revealed today" — the basis for the frontend showing "how many more you can view")
+- Asset endpoint: **missing** `total` / `quota`
 
-**为什么 L1/L2 全绿却有问题**：L1 只问"有没有"，L2 只问"数值对不对"。
-**字段结构缺失**既不违反"有实现"，也不违反"数值正确" —— 只有把两边的**响应体字段集合**摆在一起才看得见。
+**Why L1/L2 all-green still has problems**: L1 only asks "is it there", L2 only asks "are the values right".
+**Missing field structure** violates neither "has an implementation" nor "values are correct" — it only becomes visible when the **response body field sets** of both sides are placed side by side.
 
-## 分层验证方法（可直接照搬）
+## Layered verification method (directly reusable)
 
-**L3 的正确做法**：在**已登录**的真实页面上直接调**只读端点**，拿真实响应结构。
+**The right way to do L3**: call **read-only endpoints** directly on a **logged-in** real page and capture the real response structure.
 
 ```js
 (async () => {
@@ -45,39 +45,39 @@ metadata:
                ? (Array.isArray(j.data) ? `[array ${j.data.length}]` : Object.keys(j.data))
                : null };
   };
-  out['config'] = await G('/api/<服务>/config');
+  out['config'] = await G('/api/<service>/config');
   return JSON.stringify(out, null, 1);
 })()
 ```
-再与复刻版对应处理器的返回字段做**集合差异**。
+Then compute the **set difference** against the fields returned by the corresponding handler in the clone.
 
-**顺带能抓到的两类信息**：
-- **统一响应外壳**：实测为 `{ok:true, data}` / `{ok:false, error}` —— 可作全站契约基准
-- **参数校验行为**：缺必填参数时是返回 **400 + `{ok:false,error}`**，还是 **200 + 空数组**？两种风格都要对齐
+**Two kinds of information you also pick up along the way**:
+- **Unified response envelope**: measured as `{ok:true, data}` / `{ok:false, error}` — usable as a site-wide contract baseline
+- **Parameter validation behavior**: on a missing required parameter, does it return **400 + `{ok:false,error}`** or **200 + empty array**? Both styles must be aligned
 
-## 安全边界（做 L3 时必守）
+## Security boundaries (mandatory during L3)
 
-- **只调 GET**。生成类/揭示类 POST 端点（`score` / `cards` / `convert` / `kb/:id/reveal` 等）
-  **会消耗配额或产生副作用**；脚本化前必须先跑**一个**看响应里有没有 `charged` / `quota` 字段，
-  一旦计费立刻停手并如实告知用户消耗了多少。
-- **别把静态提取当定论**：复刻版那侧的字段是从代码里静态抓的，可能有未覆盖的返回分支，
-  或字段由**别的端点**补上。报告里必须写明"需对方确认，不是定论"。
+- **GET only**. Generative/revealing POST endpoints (`score` / `cards` / `convert` / `kb/:id/reveal` etc.)
+  **consume quota or cause side effects**; before scripting them, run **one** to see whether the response has `charged` / `quota` fields,
+  and the moment it is billable, stop and truthfully tell the user how much was consumed.
+- **Do not treat static extraction as final**: the clone-side fields were statically scraped from code, may miss uncovered return branches,
+  or fields may be supplied by **other endpoints**. The report must state "needs confirmation from the other party, not final".
 
-## 可复用的模式
+## Reusable patterns
 
-**验收的深度决定能发现什么**：
-「有没有」→「对不对」→「**长得一样吗**」。
-前两层便宜且容易全绿，**最容易让人误判"已经复刻完了"**；
-第三层要跑真实接口，成本高一点，但往往才是真正的保真关。
+**Verification depth determines what you can find**:
+"is it there" → "is it right" → "**does it look the same**".
+The first two layers are cheap and easily all-green, **most likely to make people wrongly conclude "the clone is done"**;
+the third layer requires hitting real APIs and costs more, but is usually the real fidelity gate.
 
-## 进化动作
+## Evolution actions
 
-- [x] 新增了 pitfalls 记录
+- [x] Added pitfalls entries
 
-## 环境信息
+## Environment info
 
-- OS: win32 x64 ｜ 工具版本: Chrome 155 / Node 26
+- OS: win32 x64 ｜ Tool versions: Chrome 155 / Node 26
 
 ---
 
-<!-- [进化统计] 本次新增模式: 1（三层保真验证） | 本次修复工具链问题: 0 -->
+<!-- [evolution stats] New patterns this time: 1 (three-layer fidelity verification) | Toolchain issues fixed this time: 0 -->

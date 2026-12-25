@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# tool-discovery.sh — Kali Linux 版工具发现库
-# 等价于 Windows 版的 ToolDiscovery.ps1
+# tool-discovery.sh — Kali Linux tool discovery library
+# Equivalent to the Windows-side ToolDiscovery.ps1
 
 set -euo pipefail
 
-# ─── 路径推导 ───────────────────────────────────────────────────────────────────
+# ─── Path derivation ────────────────────────────────────────────────────────────
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KALI_SCRIPTS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -12,83 +12,83 @@ KALI_DIR="$(cd "$KALI_SCRIPTS_DIR/.." && pwd)"
 PROJECT_ROOT="$(cd "$KALI_DIR/.." && pwd)"
 SKILL_ROOT="$PROJECT_ROOT/skills"
 
-# ─── 工具目录定义 ─────────────────────────────────────────────────────────────────
+# ─── Tool catalog ───────────────────────────────────────────────────────────────
 
-# 每个工具的定义格式: name|skill|purpose|version_args|fallback_commands
-# fallback_commands 用逗号分隔
+# Definition format per tool: name|skill|purpose|version_args|fallback_commands
+# fallback_commands are comma-separated
 declare -a TOOL_CATALOG=(
-    "jadx|apk-reverse|Java 反编译|--version|jadx,${HOME}/tools/jadx/bin/jadx,/opt/jadx/bin/jadx"
-    "apktool|apk-reverse|APK 解包与重建|--version|apktool,${HOME}/tools/apktool/apktool,/usr/local/bin/apktool"
-    "adb|apk-reverse|设备连接与 logcat|version|adb,${HOME}/Android/Sdk/platform-tools/adb"
-    "java|apk-reverse|运行 jar 与 Java 工具链|-version|java"
-    "apksigner|apk-reverse|APK 签名|--version|apksigner,${HOME}/Android/Sdk/build-tools/*/apksigner"
-    "zipalign|apk-reverse|APK 对齐||zipalign,${HOME}/Android/Sdk/build-tools/*/zipalign"
-    "frida|apk-reverse|Frida 动态注入|--version|frida"
-    "frida-ps|apk-reverse|Frida 进程枚举|--version|frida-ps"
-    "r2|radare2|radare2 主分析器|-v|r2,radare2,${HOME}/tools/radare2/bin/r2,/usr/bin/r2"
-    "rabin2|radare2|二进制侦察|-v|rabin2,${HOME}/tools/radare2/bin/rabin2,/usr/bin/rabin2"
-    "rasm2|radare2|汇编/反汇编|-v|rasm2,${HOME}/tools/radare2/bin/rasm2"
-    "radiff2|radare2|二进制差分|-v|radiff2,${HOME}/tools/radare2/bin/radiff2"
-    "rahash2|radare2|哈希与校验|-v|rahash2,${HOME}/tools/radare2/bin/rahash2"
-    "rax2|radare2|进制与位运算转换|-v|rax2,${HOME}/tools/radare2/bin/rax2"
-    "python|reverse-engineering|辅助脚本执行|--version|python3,python"
-    "pip|reverse-engineering|Python 包管理|--version|pip3,pip"
-    "node|js-reverse|运行 Node 侧 JS 复现与 MCP 客户端|--version|node"
-    "npx|js-reverse|运行临时 npm 包与 MCP 入口|--version|npx"
-    "jshookmcp|js-reverse|通过 npx 启动 @jshookmcp/jshook MCP||npx"
-    "reqable-mcp|pentest-tools|通过 npx 启动 Reqable 桌面客户端 MCP||npx"
-    "xquik-mcp|threat-intelligence|远程公开 X 威胁情报 MCP||"
-    "jeb-pro|apk-reverse|商业 Android/ARM 反编译器（手动许可安装）|--version|jeb,${HOME}/tools/JEB/jeb,${HOME}/JEB/jeb,/opt/jeb/jeb"
-    "binaryninja|binary-ninja-reverse|Binary Ninja 商业逆向平台（手动许可安装）|--version|binaryninja,binaryninja-headless,${HOME}/BinaryNinja/binaryninja,${HOME}/tools/BinaryNinja/binaryninja,/opt/binaryninja/binaryninja"
-    "agent-browser|browser-automation|浏览器自动化（Playwright）|--version|agent-browser"
-    "analyzeHeadless|reverse-engineering|Ghidra 无头分析||analyzeHeadless,${HOME}/tools/ghidra/support/analyzeHeadless,/opt/ghidra/support/analyzeHeadless,/usr/share/ghidra/support/analyzeHeadless"
-    "playwright|browser-automation|Playwright 浏览器引擎|--version|playwright,npx playwright"
-    "proxycat|pentest-tools|代理池管理与轮换|--version|proxycat"
-    "nmap|pentest-tools|端口扫描与服务识别|--version|nmap"
-    "sqlmap|pentest-tools|SQL 注入自动化|--version|sqlmap"
-    "hashcat|pentest-tools|密码破解|--version|hashcat"
-    "hydra|pentest-tools|在线密码爆破|-h|hydra"
-    "gobuster|pentest-tools|目录爆破|version|gobuster"
-    "ffuf|pentest-tools|模糊测试|-V|ffuf"
-    "msfconsole|pentest-tools|Metasploit 框架|--version|msfconsole"
-    "nikto|pentest-tools|Web 漏洞扫描|-Version|nikto"
-    "binwalk|reverse-engineering|固件分析与提取|--help|binwalk"
-    "pwntools|reverse-engineering|CTF pwn 利用开发框架|version|pwn"
-    "bkcrack|reverse-engineering|CTF ZIP/PKZIP ZipCrypto 已知明文攻击|--version|bkcrack"
-    "yara|malware-analysis|恶意软件规则匹配引擎|--version|yara"
-    "gdb|reverse-engineering|调试器|--version|gdb"
-    "objdump|reverse-engineering|反汇编|--version|objdump"
-    "strings|reverse-engineering|字符串提取|--version|strings"
-    "file|reverse-engineering|文件类型识别|--version|file"
-    "nuclei|pentest-tools|漏洞扫描|-version|nuclei"
-    # ─── Kali 2026.1 新增工具 ───
+    "jadx|apk-reverse|Java decompilation|--version|jadx,${HOME}/tools/jadx/bin/jadx,/opt/jadx/bin/jadx"
+    "apktool|apk-reverse|APK unpacking and rebuild|--version|apktool,${HOME}/tools/apktool/apktool,/usr/local/bin/apktool"
+    "adb|apk-reverse|Device connection and logcat|version|adb,${HOME}/Android/Sdk/platform-tools/adb"
+    "java|apk-reverse|Run jars and the Java toolchain|-version|java"
+    "apksigner|apk-reverse|APK signing|--version|apksigner,${HOME}/Android/Sdk/build-tools/*/apksigner"
+    "zipalign|apk-reverse|APK alignment||zipalign,${HOME}/Android/Sdk/build-tools/*/zipalign"
+    "frida|apk-reverse|Frida dynamic injection|--version|frida"
+    "frida-ps|apk-reverse|Frida process enumeration|--version|frida-ps"
+    "r2|radare2|radare2 main analyzer|-v|r2,radare2,${HOME}/tools/radare2/bin/r2,/usr/bin/r2"
+    "rabin2|radare2|Binary reconnaissance|-v|rabin2,${HOME}/tools/radare2/bin/rabin2,/usr/bin/rabin2"
+    "rasm2|radare2|Assembler/disassembler|-v|rasm2,${HOME}/tools/radare2/bin/rasm2"
+    "radiff2|radare2|Binary diffing|-v|radiff2,${HOME}/tools/radare2/bin/radiff2"
+    "rahash2|radare2|Hashing and checksums|-v|rahash2,${HOME}/tools/radare2/bin/rahash2"
+    "rax2|radare2|Radix and bitwise conversion|-v|rax2,${HOME}/tools/radare2/bin/rax2"
+    "python|reverse-engineering|Helper script execution|--version|python3,python"
+    "pip|reverse-engineering|Python package management|--version|pip3,pip"
+    "node|js-reverse|Run Node-side JS reproduction and MCP clients|--version|node"
+    "npx|js-reverse|Run transient npm packages and MCP entrypoints|--version|npx"
+    "jshookmcp|js-reverse|Launch the @jshookmcp/jshook MCP via npx||npx"
+    "reqable-mcp|pentest-tools|Launch the Reqable desktop client MCP via npx||npx"
+    "xquik-mcp|threat-intelligence|Remote public X threat-intelligence MCP||"
+    "jeb-pro|apk-reverse|Commercial Android/ARM decompiler (manual licensed install)|--version|jeb,${HOME}/tools/JEB/jeb,${HOME}/JEB/jeb,/opt/jeb/jeb"
+    "binaryninja|binary-ninja-reverse|Binary Ninja commercial RE platform (manual licensed install)|--version|binaryninja,binaryninja-headless,${HOME}/BinaryNinja/binaryninja,${HOME}/tools/BinaryNinja/binaryninja,/opt/binaryninja/binaryninja"
+    "agent-browser|browser-automation|Browser automation (Playwright)|--version|agent-browser"
+    "analyzeHeadless|reverse-engineering|Ghidra headless analysis||analyzeHeadless,${HOME}/tools/ghidra/support/analyzeHeadless,/opt/ghidra/support/analyzeHeadless,/usr/share/ghidra/support/analyzeHeadless"
+    "playwright|browser-automation|Playwright browser engine|--version|playwright,npx playwright"
+    "proxycat|pentest-tools|Proxy pool management and rotation|--version|proxycat"
+    "nmap|pentest-tools|Port scanning and service identification|--version|nmap"
+    "sqlmap|pentest-tools|SQL injection automation|--version|sqlmap"
+    "hashcat|pentest-tools|Password cracking|--version|hashcat"
+    "hydra|pentest-tools|Online password brute force|-h|hydra"
+    "gobuster|pentest-tools|Directory brute force|version|gobuster"
+    "ffuf|pentest-tools|Fuzzing|-V|ffuf"
+    "msfconsole|pentest-tools|Metasploit framework|--version|msfconsole"
+    "nikto|pentest-tools|Web vulnerability scanning|-Version|nikto"
+    "binwalk|reverse-engineering|Firmware analysis and extraction|--help|binwalk"
+    "pwntools|reverse-engineering|CTF pwn exploit development framework|version|pwn"
+    "bkcrack|reverse-engineering|CTF ZIP/PKZIP ZipCrypto known-plaintext attack|--version|bkcrack"
+    "yara|malware-analysis|Malware rule-matching engine|--version|yara"
+    "gdb|reverse-engineering|Debugger|--version|gdb"
+    "objdump|reverse-engineering|Disassembly|--version|objdump"
+    "strings|reverse-engineering|String extraction|--version|strings"
+    "file|reverse-engineering|File type identification|--version|file"
+    "nuclei|pentest-tools|Vulnerability scanning|-version|nuclei"
+    # ─── New in Kali 2026.1 ───
     "metasploitmcp|pentest-tools|Metasploit MCP Server|-h|metasploitmcp"
-    "mcp-kali-server|pentest-tools|Kali 官方 MCP Server（终端桥接）|-h|kali-server-mcp,mcp-server"
-    "hexstrike-ai|pentest-tools|AI MCP 安全自动化平台（150+ 工具）||hexstrike-ai"
-    "adaptixc2|pentest-tools|后渗透与对抗模拟框架||AdaptixServer"
-    "atomic-operator|pentest-tools|Atomic Red Team 测试执行|--help|atomic-operator"
-    "sstimap|pentest-tools|SSTI 自动检测与利用|-h|sstimap"
-    "xsstrike|pentest-tools|高级 XSS 扫描器|-h|xsstrike"
-    "wpprobe|pentest-tools|WordPress 插件枚举|--help|wpprobe"
-    "fluxion|pentest-tools|WiFi 安全审计与社工||fluxion"
-    "gef|reverse-engineering|GDB Enhanced Features（现代化调试）||gdb"
-    "evil-winrm-py|pentest-tools|Python WinRM 远程执行|-h|evil-winrm-py"
-    "coercer|pentest-tools|Windows 认证强制（AD 攻击）|-h|coercer"
-    "pentestswarm|pentest-tools|群体智能自主渗透框架（Swarm AI）|--version|pentestswarm"
-    # ─── Kali 经典预装但之前未列入的工具 ───
-    "netexec|pentest-tools|网络服务枚举与利用（CrackMapExec 继任）|--help|nxc,netexec"
-    "responder|pentest-tools|LLMNR/NBT-NS/MDNS 投毒|-h|responder"
-    "crackmapexec|pentest-tools|网络渗透瑞士军刀|--help|crackmapexec,cme"
-    "bloodhound|pentest-tools|AD 攻击路径可视化||bloodhound"
-    "certipy|pentest-tools|AD 证书服务攻击|--version|certipy"
-    "wfuzz|pentest-tools|Web 模糊测试|--help|wfuzz"
-    "john|pentest-tools|密码破解||john"
-    "aircrack-ng|pentest-tools|WiFi 破解套件|--help|aircrack-ng"
-    "wireshark|pentest-tools|网络协议分析|--version|wireshark,tshark"
-    "burpsuite|pentest-tools|Web 代理与漏洞扫描||burpsuite"
+    "mcp-kali-server|pentest-tools|Official Kali MCP server (terminal bridge)|-h|kali-server-mcp,mcp-server"
+    "hexstrike-ai|pentest-tools|AI MCP security automation platform (150+ tools)||hexstrike-ai"
+    "adaptixc2|pentest-tools|Post-exploitation and adversary-simulation framework||AdaptixServer"
+    "atomic-operator|pentest-tools|Atomic Red Team test execution|--help|atomic-operator"
+    "sstimap|pentest-tools|Automated SSTI detection and exploitation|-h|sstimap"
+    "xsstrike|pentest-tools|Advanced XSS scanner|-h|xsstrike"
+    "wpprobe|pentest-tools|WordPress plugin enumeration|--help|wpprobe"
+    "fluxion|pentest-tools|WiFi security auditing and social engineering||fluxion"
+    "gef|reverse-engineering|GDB Enhanced Features (modern debugging)||gdb"
+    "evil-winrm-py|pentest-tools|Python WinRM remote execution|-h|evil-winrm-py"
+    "coercer|pentest-tools|Windows authentication coercion (AD attack)|-h|coercer"
+    "pentestswarm|pentest-tools|Swarm-intelligence autonomous pentest framework (Swarm AI)|--version|pentestswarm"
+    # ─── Classic Kali packages that were previously unlisted ───
+    "netexec|pentest-tools|Network service enumeration and exploitation (CrackMapExec successor)|--help|nxc,netexec"
+    "responder|pentest-tools|LLMNR/NBT-NS/MDNS poisoning|-h|responder"
+    "crackmapexec|pentest-tools|Network pentest Swiss army knife|--help|crackmapexec,cme"
+    "bloodhound|pentest-tools|AD attack-path visualization||bloodhound"
+    "certipy|pentest-tools|AD certificate services attacks|--version|certipy"
+    "wfuzz|pentest-tools|Web Fuzzing|--help|wfuzz"
+    "john|pentest-tools|Password cracking||john"
+    "aircrack-ng|pentest-tools|WiFi cracking suite|--help|aircrack-ng"
+    "wireshark|pentest-tools|Network protocol analysis|--version|wireshark,tshark"
+    "burpsuite|pentest-tools|Web proxy and vulnerability scanning||burpsuite"
 )
 
-# 脚本引用映射
+# Script reference map
 declare -A SCRIPT_REFS=(
     ["jadx"]="apk-reverse/scripts/decode.sh"
     ["apktool"]="apk-reverse/scripts/decode.sh,apk-reverse/scripts/rebuild-sign-install.sh"
@@ -132,15 +132,15 @@ declare -A SCRIPT_REFS=(
     ["responder"]="pentest-tools/SKILL.md"
 )
 
-# ─── 工具发现函数 ─────────────────────────────────────────────────────────────────
+# ─── Tool discovery functions ───────────────────────────────────────────────────
 
-# 查找命令的完整路径
+# Resolve a command to its full path
 find_command() {
     local name="$1"
     command -v "$name" 2>/dev/null || true
 }
 
-# 检测端口是否在监听
+# Check whether a port is listening
 test_tcp_port() {
     local port="$1"
     local host="${2:-127.0.0.1}"
@@ -150,7 +150,22 @@ test_tcp_port() {
     return 1
 }
 
-# 获取工具版本
+# Verify an MCP HTTP endpoint answers a tools/list handshake
+test_mcp_http() {
+    local port="$1"
+    local host="${2:-127.0.0.1}"
+    command -v curl &>/dev/null || return 1
+    local body='{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+    local code
+    code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+        --max-time 3 --request POST \
+        --header 'Content-Type: application/json' \
+        --data "$body" \
+        "http://${host}:${port}/mcp" 2>/dev/null) || return 1
+    [[ "$code" == "200" ]]
+}
+
+# Read a tool version
 get_tool_version() {
     local cmd="$1"
     local version_args="$2"
@@ -169,8 +184,8 @@ get_tool_version() {
     echo "$output"
 }
 
-# 解析工具定义并检测可用性
-# 返回: name|skill|purpose|available|resolved_path|version|source
+# Parse a tool definition and detect availability
+# Returns: name|skill|purpose|available|resolved_path|version|source
 resolve_tool() {
     local entry="$1"
     IFS='|' read -r name skill purpose version_args fallbacks <<< "$entry"
@@ -178,7 +193,7 @@ resolve_tool() {
     IFS=',' read -ra candidates <<< "$fallbacks"
 
     for candidate in "${candidates[@]}"; do
-        # 展开 glob（如 build-tools/*/apksigner）
+        # Expand globs (e.g. build-tools/*/apksigner)
         local expanded
         expanded=$(compgen -G "$candidate" 2>/dev/null | head -n1) || expanded=""
 
@@ -189,7 +204,7 @@ resolve_tool() {
             return
         fi
 
-        # 尝试作为命令名查找
+        # Try resolving it as a command name
         local cmd_path
         cmd_path=$(find_command "$candidate")
         if [[ -n "$cmd_path" ]]; then
@@ -200,16 +215,16 @@ resolve_tool() {
         fi
     done
 
-    # 未找到
+    # Not found
     echo "${name}|${skill}|${purpose}|no|||missing"
 }
 
-# 获取 MCP 配置路径（Claude Code）
+# MCP config path (Claude Code)
 get_claude_mcp_config_path() {
     echo "${HOME}/.claude/mcp.json"
 }
 
-# 检查 MCP server 是否已注册
+# Check whether an MCP server is registered
 check_mcp_registered() {
     local server_name="$1"
     local config_path
@@ -238,12 +253,12 @@ check_mcp_registered() {
     fi
 }
 
-# 获取 bootstrap manifest 路径
+# Bootstrap manifest path
 get_bootstrap_manifest_path() {
     echo "${KALI_SCRIPTS_DIR}/bootstrap-manifest.json"
 }
 
-# 从 manifest 获取能力定义（需要 jq）
+# Read a capability definition from the manifest (requires jq)
 get_capability_definition() {
     local name="$1"
     local manifest

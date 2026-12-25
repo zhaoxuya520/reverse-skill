@@ -1,32 +1,32 @@
-# Kali Linux 入口（短跳转）
+# Kali Linux entry (short redirect)
 
-> **详细说明以 [kali/README-kali.md](kali/README-kali.md) 为准。**  
-> 本文件仅作仓库根目录的 Kali 快捷入口，避免与 `kali/` 下正文重复维护。
+> **Authoritative details live in [kali/README-kali.md](kali/README-kali.md).**  
+> This file is only a quick Kali entry point at the repository root, to avoid maintaining duplicate prose alongside `kali/`.
 
-## AI：读完后立即执行
+## AI: execute immediately after reading
 
 ```text
-1. 检测包根目录（含 README.md / skills/ 的目录）
-2. 读 kali/README-kali.md → 再读 kali/RULES-kali.md 并执行
+1. Detect the package root (the directory containing README.md / skills/)
+2. Read kali/README-kali.md -> then read kali/RULES-kali.md and execute
 3. bash kali/scripts/refresh-tool-index.sh
-4. 任务路由与 Windows 共用：skills/MASTER-ROUTING.md、skills/ops/（scope 门）
-5. 向用户报告配置结果
+4. Task routing is shared with Windows: skills/MASTER-ROUTING.md, skills/ops/ (scope gate)
+5. Report the configuration result to the user
 ```
 
-## 人：30 秒上手
+## Human: 30-second start
 
 ```bash
 cd /path/to/reverse-skill
 bash kali/scripts/refresh-tool-index.sh
-# 详细 bootstrap / MCP 见 kali/README-kali.md
+# detailed bootstrap / MCP: see kali/README-kali.md
 ```
 
-## 与主包关系
+## Relation to the main package
 
-| 内容 | 位置 |
+| Content | Location |
 |------|------|
-| 共享 skill / 路由 / ops | `skills/`、`RULES.md` |
-| Kali 脚本与 manifest | `kali/scripts/` |
-| 完整 Kali 文档 | **[kali/README-kali.md](kali/README-kali.md)** |
+| Shared skills / routing / ops | `skills/`, `RULES.md` |
+| Kali scripts and manifest | `kali/scripts/` |
+| Full Kali documentation | **[kali/README-kali.md](kali/README-kali.md)** |
 
-通用 AI 引导仍见 [README_AI.md](README_AI.md)（选 Kali 分支时转本目录文档）。
+General AI guidance still lives in [README_AI.md](README_AI.md) (switch to this directory's docs when choosing the Kali branch).

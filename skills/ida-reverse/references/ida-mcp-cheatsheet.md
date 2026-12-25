@@ -1,13 +1,13 @@
-# IDA Pro MCP 工具速查
+# IDA Pro MCP Tool Cheatsheet
 
-> ida-pro-mcp 2.x 工具按功能分类，附常用参数和典型用法。
-> 服务器名：`idapro`，工具前缀：`idapro_*`，HTTP 模式运行。工具数随版本变化（约 66，含 `py_eval`）。
+> ida-pro-mcp 2.x tools grouped by function, with common parameters and typical usage.
+> Server name: `idapro`, tool prefix: `idapro_*`, running in HTTP mode. The tool count varies by version (about 66, including `py_eval`).
 
 ---
 
-## 启动与会话管理
+## Startup and Session Management
 
-### 服务器启动
+### Starting the Server
 
 ```powershell
 # 启动 MCP HTTP 服务器（后台静默；健康则 OK:<n>:reuse）
@@ -25,44 +25,44 @@ powershell -File "scripts/open.ps1" -Path "C:\big.exe" -TimeoutSeconds 600
 powershell -File "scripts/open.ps1" -Path "C:\huge.sys" -NoAutoAnalysis
 ```
 
-### 会话工具
+### Session Tools
 
-| 工具 | 用途 | 示例 |
+| Tool | Purpose | Example |
 |------|------|------|
-| `idapro_idb_list()` / HTTP `idb_list` | 列出所有 session | — |
-| `idapro_idb_open()` / HTTP `idb_open` | 打开数据库（优先用 `open.ps1`） | 大文件走脚本 |
-| `idapro_idb_save(path)` / HTTP `idb_save` | 保存数据库 | 保存分析进度 |
-| `idapro_idb_current()` | 当前绑定的 session（若版本提供） | — |
-| `idapro_idb_switch(session_id)` | 切换 session | 多文件对比时 |
-| `idapro_idb_close(session_id)` | 关闭 session | 释放资源 |
-| `idapro_server_health()` | 服务器健康检查 | — |
-| `idapro_server_warmup()` | 预热子系统 | 首次使用前 |
+| `idapro_idb_list()` / HTTP `idb_list` | List all sessions | — |
+| `idapro_idb_open()` / HTTP `idb_open` | Open a database (prefer `open.ps1`) | Use the script for large files |
+| `idapro_idb_save(path)` / HTTP `idb_save` | Save the database | Save analysis progress |
+| `idapro_idb_current()` | The currently bound session (if the version provides it) | — |
+| `idapro_idb_switch(session_id)` | Switch session | When comparing multiple files |
+| `idapro_idb_close(session_id)` | Close a session | Free resources |
+| `idapro_server_health()` | Server health check | — |
+| `idapro_server_warmup()` | Warm up subsystems | Before first use |
 
 ---
 
-## 第一步：全局概览
+## Step 1: Global Overview
 
-### survey_binary — 快速概况
+### survey_binary — Quick Overview
 
 ```
 idapro_survey_binary(detail_level="minimal")
 ```
 
-返回：
-- 架构（x86/x64/ARM/MIPS）
-- 入口点
-- 函数总数
-- 字符串统计
-- 段信息
-- 导入分类（加密/网络/文件IO/注册表）
-- 高 xref 热门函数
+Returns:
+- Architecture (x86/x64/ARM/MIPS)
+- Entry point
+- Total function count
+- String statistics
+- Section information
+- Import categories (crypto/network/file IO/registry)
+- Popular functions with high xref counts
 
-**detail_level 选项**：
-- `"minimal"` — 快速概况（推荐首选）
-- `"standard"` — 包含更多细节
-- `"full"` — 完整信息
+**detail_level options**:
+- `"minimal"` — quick overview (recommended first choice)
+- `"standard"` — includes more detail
+- `"full"` — complete information
 
-### 函数列表
+### Function List
 
 ```
 # 列出所有函数（分页）
@@ -73,7 +73,7 @@ idapro_list_funcs(queries=[{"filter": "crypt", "offset": 0, "limit": 20}])
 idapro_list_funcs(queries=[{"filter": "main", "offset": 0, "limit": 10}])
 ```
 
-### 统一查询
+### Unified Query
 
 ```
 # 查询导入函数
@@ -88,9 +88,9 @@ idapro_entity_query(kind="names", filter="")
 
 ---
 
-## 反编译与反汇编
+## Decompilation and Disassembly
 
-### 反编译（伪代码）
+### Decompile (Pseudocode)
 
 ```
 # 按函数名
@@ -101,7 +101,7 @@ idapro_decompile(addr="sub_140001000")
 idapro_decompile(addr="0x140001000")
 ```
 
-### 反汇编
+### Disassembly
 
 ```
 # 默认指令数
@@ -111,7 +111,7 @@ idapro_disasm(addr="main")
 idapro_disasm(addr="0x401000", max_instructions=100)
 ```
 
-### 综合分析（推荐）
+### Combined Analysis (Recommended)
 
 ```
 # 一次性获取：伪代码 + 字符串 + 常量 + 调用者 + 被调用者 + 基本块
@@ -121,7 +121,7 @@ idapro_analyze_function(addr="main", include_asm=false)
 idapro_analyze_function(addr="sub_401000", include_asm=true)
 ```
 
-### 函数概要
+### Function Profile
 
 ```
 # 批量获取函数指标（大小、块数、xref 数）
@@ -130,9 +130,9 @@ idapro_func_profile(queries=["main", "sub_401000", "sub_402000"])
 
 ---
 
-## 交叉引用与调用图
+## Cross References and Call Graph
 
-### 谁引用了目标
+### Who References the Target
 
 ```
 # 查看谁调用了某函数
@@ -145,7 +145,7 @@ idapro_xrefs_to(addrs=["0x404000"])
 idapro_xrefs_to(addrs=["CreateFileW", "ReadFile", "WriteFile"])
 ```
 
-### 高级 xref 查询
+### Advanced xref Queries
 
 ```
 # 指定方向和类型
@@ -153,13 +153,13 @@ idapro_xref_query(addr="0x401000", direction="to")    # 谁引用我
 idapro_xref_query(addr="0x401000", direction="from")  # 我引用谁
 ```
 
-### 被调用函数列表
+### Callee List
 
 ```
 idapro_callees(addrs=["main"])
 ```
 
-### 调用图
+### Call Graph
 
 ```
 # 从 main 开始，深度 3
@@ -169,7 +169,7 @@ idapro_callgraph(roots=["main"], max_depth=3)
 idapro_callgraph(roots=["sub_401000", "sub_402000"], max_depth=2)
 ```
 
-### 数据流追踪
+### Data Flow Tracing
 
 ```
 # 向后追踪：这个值从哪来
@@ -181,9 +181,9 @@ idapro_trace_data_flow(addr="0x401050", direction="forward", max_depth=5)
 
 ---
 
-## 搜索
+## Search
 
-### 字符串搜索（正则）
+### String Search (Regex)
 
 ```
 # 搜索 URL
@@ -199,7 +199,7 @@ idapro_find_regex(pattern="error|fail|invalid", limit=30)
 idapro_find_regex(pattern="key|password|secret|token", limit=20)
 ```
 
-### 反汇编文本搜索
+### Disassembly Text Search
 
 ```
 # 在反汇编列表中搜索
@@ -207,7 +207,7 @@ idapro_search_text(pattern="call    sub_")
 idapro_search_text(pattern="xor     eax, eax")
 ```
 
-### 字节模式搜索
+### Byte Pattern Search
 
 ```
 # 精确字节
@@ -220,7 +220,7 @@ idapro_find_bytes(patterns=["48 89 ?? 24 ??"], limit=10)
 idapro_find_bytes(patterns=["CC CC CC CC", "90 90 90 90"], limit=5)
 ```
 
-### 高级搜索
+### Advanced Search
 
 ```
 # 搜索立即数
@@ -232,39 +232,39 @@ idapro_find(type="string", targets=["password"])
 
 ---
 
-## 内存与数据读取
+## Memory and Data Reads
 
-### 读原始字节
+### Read Raw Bytes
 
 ```
 idapro_get_bytes(addrs=[{"addr": "0x401000", "size": 64}])
 ```
 
-### 读字符串
+### Read Strings
 
 ```
 idapro_get_string(addrs=["0x404000", "0x404100"])
 ```
 
-### 读整数
+### Read Integers
 
 ```
 idapro_get_int(queries=[{"addr": "0x405000", "size": 4}])
 ```
 
-### 读全局变量
+### Read Globals
 
 ```
 idapro_get_global_value(queries=["g_flag", "g_key_size"])
 ```
 
-### 读结构体
+### Read Structs
 
 ```
 idapro_read_struct(queries=[{"addr": "0x405000", "type": "HEADER"}])
 ```
 
-### 搜索结构体
+### Search Structs
 
 ```
 idapro_search_structs(filter="FILE")
@@ -272,9 +272,9 @@ idapro_search_structs(filter="FILE")
 
 ---
 
-## 修改操作
+## Modification Operations
 
-### 添加注释
+### Add Comments
 
 ```
 # 单个注释
@@ -291,7 +291,7 @@ idapro_set_comments(items=[
 idapro_append_comments(items=[{"addr": "0x401000", "comment": "补充：密钥长度 16"}])
 ```
 
-### 重命名
+### Rename
 
 ```
 # 重命名函数
@@ -311,7 +311,7 @@ idapro_rename(batch={"local": [
 ]})
 ```
 
-### Patch 汇编
+### Patch Assembly
 
 Prompt-driven auto-patch contract (dry-run → apply → Evidence): see [debugger-and-auto-patch.md](debugger-and-auto-patch.md).
 Helper: `python3 skills/ida-reverse/scripts/apply-asm-patch.py --plan patch_plan.json --dry-run`.
@@ -330,7 +330,7 @@ idapro_patch_asm(items=[
 ])
 ```
 
-### Patch 字节
+### Patch Bytes
 
 ```
 # 直接写字节
@@ -339,9 +339,9 @@ idapro_patch(patches=[{"addr": "0x401050", "bytes": "9090909090"}])
 
 ---
 
-## 类型系统
+## Type System
 
-### 声明结构体
+### Declare Structs
 
 ```
 idapro_declare_type(decls=[{
@@ -350,7 +350,7 @@ idapro_declare_type(decls=[{
 }])
 ```
 
-### 应用类型
+### Apply Types
 
 ```
 # 给函数设置原型
@@ -366,13 +366,13 @@ idapro_set_type(edits=[{
 }])
 ```
 
-### 推断类型
+### Infer Types
 
 ```
 idapro_infer_types(addrs=["sub_401000", "sub_402000"])
 ```
 
-### 查询/查看类型
+### Query / Inspect Types
 
 ```
 idapro_type_query(queries=["Packet"])
@@ -381,7 +381,7 @@ idapro_type_inspect(queries=["PacketHeader"])
 
 ---
 
-## 栈帧分析
+## Stack Frame Analysis
 
 ```
 # 查看函数栈帧
@@ -398,7 +398,7 @@ idapro_declare_stack(items=[{
 
 ---
 
-## 签名生成
+## Signature Generation
 
 ```
 # 为地址生成唯一字节签名
@@ -413,7 +413,7 @@ idapro_find_xref_signatures(addrs=["0x405000"])
 
 ---
 
-## 进制转换
+## Base Conversion
 
 ```
 # 十六进制 → 十进制
@@ -426,13 +426,13 @@ idapro_int_convert(inputs=["4198400"])
 idapro_int_convert(inputs=["0xDEAD", "0xBEEF", "12345"])
 ```
 
-> ⚠️ **永远用这个工具做进制转换，不要自己算！**
+> ⚠️ **Always use this tool for base conversion; never compute it yourself!**
 
 ---
 
-## 导出与脚本
+## Export and Scripting
 
-### 导出函数
+### Export Functions
 
 ```
 # JSON 格式
@@ -445,7 +445,7 @@ idapro_export_funcs(addrs=["main", "sub_401000"], format="c_header")
 idapro_export_funcs(addrs=["main", "sub_401000"], format="prototypes")
 ```
 
-### 执行 Python 脚本
+### Running Python Scripts
 
 ```
 # 在 IDA 上下文中执行 Python
@@ -460,9 +460,9 @@ idapro_py_eval(code="import ida_funcs; f=ida_funcs.get_func(0x401000); print(f.s
 
 ---
 
-## 典型分析流程
+## Typical Analysis Flows
 
-### 恶意软件分析
+### Malware Analysis
 
 ```text
 1. survey_binary → 看导入（网络API? 加密? 注册表?）
@@ -473,7 +473,7 @@ idapro_py_eval(code="import ida_funcs; f=ida_funcs.get_func(0x401000); print(f.s
 6. set_comments + rename → 标注发现
 ```
 
-### 注册验证破解
+### License Check Cracking
 
 ```text
 1. find_regex("serial|license|register|valid") → 找验证相关字符串
@@ -483,7 +483,7 @@ idapro_py_eval(code="import ida_funcs; f=ida_funcs.get_func(0x401000); print(f.s
 5. patch_asm(条件跳转地址, "jmp always_pass") → patch
 ```
 
-### CTF 逆向
+### CTF Reversing
 
 ```text
 1. survey_binary → 确认架构和入口
@@ -493,7 +493,7 @@ idapro_py_eval(code="import ida_funcs; f=ida_funcs.get_func(0x401000); print(f.s
 5. 用 Python 辅助计算/解密 → 得到 flag
 ```
 
-### 漏洞分析
+### Vulnerability Analysis
 
 ```text
 1. entity_query(kind="imports", filter="strcpy|sprintf|gets") → 找危险函数
@@ -505,14 +505,14 @@ idapro_py_eval(code="import ida_funcs; f=ida_funcs.get_func(0x401000); print(f.s
 
 ---
 
-## 常见错误与解决
+## Common Errors and Fixes
 
-| 错误 | 原因 | 解决 |
+| Error | Cause | Fix |
 |------|------|------|
-| "No database bound" | 没有打开文件 | 执行 `open.ps1` |
-| "Failed to open database" | 旧库被锁 | `open.ps1` 自动降级到 Temp |
-| schema 校验失败 | MCP 客户端 BUG | 用 `open.ps1` 代替 `idb_open` |
-| 工具超时 | 大文件分析中 | 加 `-TimeoutSeconds 600` |
-| "ERR:timeout" (start.ps1) | 服务器启动失败 | 检查 Python/idalib-mcp 安装 |
-| 进制转换错误 | 手动计算出错 | 用 `idapro_int_convert` |
-| 函数名找不到 | 名称不精确 | 用 `list_funcs` + filter 先搜索 |
+| "No database bound" | No file opened | Run `open.ps1` |
+| "Failed to open database" | Old database locked | `open.ps1` automatically falls back to Temp |
+| schema validation fails | MCP client bug | Use `open.ps1` instead of `idb_open` |
+| Tool timeout | Large file analysis in progress | Add `-TimeoutSeconds 600` |
+| "ERR:timeout" (start.ps1) | Server failed to start | Check the Python/idalib-mcp install |
+| Base conversion wrong | Manual calculation error | Use `idapro_int_convert` |
+| Function name not found | Name not exact | Search first with `list_funcs` + filter |

@@ -1,120 +1,120 @@
-# 2026-09-17 Mir2 系厚客户端「外壳 + 加密载荷」双段结构分析
+# 2026-09-17 Two-segment structure analysis of a Mir2-family thick client "wrapper + encrypted payload"
 
-## 场景分类
+## Scenario category
 
-二进制分析 / Windows 厚客户端 / Mir2（传奇）系游戏客户端 / 加壳载荷 / 代理隧道 / 反作弊完整性校验
+Binary analysis / Windows thick client / Mir2 (Legend of Mir)-family game client / packed payload / proxy tunnel / anti-cheat integrity check
 
-## 目标概述
+## Target overview
 
-对一个 Windows x86 C/S 游戏客户端（`{game_root}`，路径含非 ASCII 字符）完成离线静态逆向：确认「面向用户的启动器」与「真正主程序」的分工、加密载荷的嵌套关系、游戏引擎族谱、资源容器格式，以及启动器的网络/权限/自更新能力面。全程 `network_profile=offline`，未连接任何远端。
+Complete an offline static reverse of a Windows x86 C/S game client (`{game_root}`, path contains non-ASCII characters): confirm the division of labor between the "user-facing launcher" and the "real main program", the nesting of the encrypted payload, the game engine lineage, the resource container format, and the launcher's network/privilege/self-update capability surface. Throughout, `network_profile=offline`; no remote connection was made.
 
-## 完整执行链路
+## Full execution chain
 
-1. 走 reverse-skill 阶梯：`RULES.md` → `MASTER-ROUTING.md` → `master-route.ps1` → PRIMARY=`thick-client` (R32) → `case-init.ps1 -Preset offline-sample` → 才动手。
-2. **先解决工具路径坑**：`rabin2` 无法打开含非 ASCII（本项目含 `[云]`）的路径，报 `Cannot open file` 并输出乱码路径。把样本复制到纯 ASCII 临时目录后再分析，原始文件保持只读。
-3. 对两个 PE 做「三角」：节区 + 熵 + 导入 + 资源 + overlay。这一步直接决定后续路线。
-4. 主程序判为**加壳桩**：`.text` 熵 8.000、overlay 24 MB 熵 7.998、**整程序仅 4 个导入**（`LoadLibraryA`/`GetProcAddress`/`VirtualAlloc`/`VirtualFree`）、entry 落在 `.text` 起始且该节可写可执行。
-5. 启动器判为**正常 MSVC/MFC 外壳**：685 导入（含 `WS2_32` 21 / `CRYPT32` 8）、22.8 MB `.rsrc`、无 overlay、PDB 泄露内部工程名与开发者路径。
-6. 解析资源树，发现 `MYDATA#136` 的体积（34,273,734 B）**与主程序文件体积逐字节相同** → 确认「外壳内嵌加密主程序」。同时捞出 `MYDATA#131/132/138` 三个小载荷。
-7. **密钥流反推（crib drag）**：利用「PE 必以 `4D5A9000 03000000 04000000 FFFF0000` 开头」，从密文直接异或反推密钥流。反推出 16 字节后验证——**只有前 16 字节成立**，按此密钥全量解密后熵仍 7.9999、`e_lfanew` 处不是 `PE\0\0` → 判定为**位置相关（多表/滚动）异或**，静态解密受阻，记录受阻点并转面。
-8. 转**行为面取证**：GBK 感知字符串挖掘 + 字符串 VA 交叉引用映射，从 `.rdata/.data` 恢复能力面：AES 配置层（`secretkey`/`ipconfigSecretKey`/`ipconfigSecretVI`）、`configServerIP`、`clientFileMD5`/`cDataTopMD5`、代理隧道日志、`SeDebugPrivilege`、`\pro.nlp`/`\update.temp`/`\dunupdate.`。
-9. 提取 VERSIONINFO 与 manifest：内部名、版本、以及 **`requireAdministrator`**；VERSIONINFO 的公司/产品字段仍是 `TODO:` 模板，且**未数字签名**。
-10. 资源容器三角定引擎：地图文件头 `90 01 90 01` + 明文 `"Legend of mir"` → **Mir2**；`.Pak` 带 `GAMEOFMIR` 签名 → GOM 引擎家族；`WZL`/`puk` 全加密。
-11. **发现真实运行残留**（非本次产生）：`%APPDATA%\awsip\cloudx<id>.ip`、`%APPDATA%\clinkm2.data`、`pro.nlp`。逐个还原结构：`pro.nlp` = BOM + GBK 的安装目录全路径（**防移动判据**）；`clinkm2.data` = `u32 len` + 32 字符 hex（16 字节机器 ID）+ 零填充至 4096 B；`cloudx*.ip` = `u32 len`（=文件全长）+ 密文。
-12. 找到唯一可解层：伪装成 `.zip` 的文件头是 `78 9C`（zlib 而非 `PK`），`zlib.decompress()` 一次成功（1.30 MB → 3.09 MB）。
-13. 解压体语义还原：Delphi 对象/RTTI 表，含配置对话框类、自动玩法、自动补给、怪物过滤、物品/技能名单、以及 `Config\%s.%s.{Friends,Target,HeiMingDan}.txt` 三类名单文件 → 判定为**随包分发的第三方游戏辅助模块配置表**（仅静态还原，未运行）。
-14. 输出报告 + 信任边界图 + 证据台账（每条证据附复现命令）+ 时间线，并把 4 项方法失败记录单列，禁止其进入结论。
+1. Follow the reverse-skill ladder: `RULES.md` → `MASTER-ROUTING.md` → `master-route.ps1` → PRIMARY=`thick-client` (R32) → `case-init.ps1 -Preset offline-sample` → only then start.
+2. **Fix the tool-path pitfall first**: `rabin2` cannot open a path containing non-ASCII (this project's directory name contains a CJK character), reporting `Cannot open file` with a garbled path. Copy the sample to a pure-ASCII temp directory before analysis, keeping the original read-only.
+3. Do a "triangle" on both PEs: sections + entropy + imports + resources + overlay. This step directly decides the subsequent route.
+4. The main program is judged a **packed stub**: `.text` entropy 8.000, 24 MB overlay entropy 7.998, **only 4 imports for the whole program** (`LoadLibraryA`/`GetProcAddress`/`VirtualAlloc`/`VirtualFree`), entry at the start of `.text` and that section is writable+executable.
+5. The launcher is judged a **normal MSVC/MFC wrapper**: 685 imports (including `WS2_32` 21 / `CRYPT32` 8), a 22.8 MB `.rsrc`, no overlay, PDB leaks the internal project name and developer path.
+6. Parse the resource tree; find that `MYDATA#136`'s size (34,273,734 B) is **byte-for-byte identical to the main program file size** → confirm "the wrapper embeds an encrypted main program". Also fish out three small payloads `MYDATA#131/132/138`.
+7. **Keystream recovery (crib drag)**: exploit "PE must start with `4D5A9000 03000000 04000000 FFFF0000`" to XOR the ciphertext and recover the keystream directly. After recovering 16 bytes and validating — **only the first 16 bytes hold**; full decryption with this key still yields entropy 7.9999 and no `PE\0\0` at `e_lfanew` → judged **position-dependent (multi-table/rolling) XOR**, static decryption blocked; record the blocking point and turn elsewhere.
+8. Turn to **behavior-surface forensics**: GBK-aware string mining + string VA cross-reference mapping, recovering the capability surface from `.rdata/.data`: AES config layer (`secretkey`/`ipconfigSecretKey`/`ipconfigSecretVI`), `configServerIP`, `clientFileMD5`/`cDataTopMD5`, proxy tunnel logs, `SeDebugPrivilege`, `\pro.nlp`/`\update.temp`/`\dunupdate.`.
+9. Extract VERSIONINFO and the manifest: internal name, version, and **`requireAdministrator`**; the VERSIONINFO company/product fields are still `TODO:` templates, and it is **not digitally signed**.
+10. Determine the engine via the resource container triangle: map file header `90 01 90 01` + plaintext `"Legend of mir"` → **Mir2**; `.Pak` carries the `GAMEOFMIR` signature → GOM engine family; `WZL`/`puk` fully encrypted.
+11. **Found real runtime residue** (not produced by this run): `%APPDATA%\awsip\cloudx<id>.ip`, `%APPDATA%\clinkm2.data`, `pro.nlp`. Restore each structure: `pro.nlp` = BOM + GBK full install directory path (**anti-move criterion**); `clinkm2.data` = `u32 len` + 32-char hex (16-byte machine ID) + zero padding to 4096 B; `cloudx*.ip` = `u32 len` (= total file length) + ciphertext.
+12. Find the only solvable layer: the file disguised as `.zip` has header `78 9C` (zlib, not `PK`); `zlib.decompress()` succeeds on the first try (1.30 MB → 3.09 MB).
+13. Decompressed body semantic recovery: Delphi object/RTTI tables containing config dialog classes, auto-play, auto-supply, monster filters, item/skill lists, and `Config\%s.%s.{Friends,Target,HeiMingDan}.txt` three list-file types → judged a **third-party game-assist module config table distributed with the package** (static recovery only, not run).
+14. Output report + trust boundary diagram + evidence ledger (each evidence with its repro command) + timeline, and list the 4 method failures separately, forbidding them from entering conclusions.
 
-## 踩坑记录
+## Pitfall log
 
-| 问题 | 原因 | 解决方案 | 耗时 |
+| Problem | Cause | Fix | Time spent |
 |---|---|---|---|
-| `rabin2` 报 `Cannot open file` 且路径乱码 | 工具无法处理含非 ASCII 的路径 | 复制到纯 ASCII 临时目录再分析 | 低 |
-| 高熵区"字符串"里出现 `IP`/`Nt`/`MZ` | 熵≈8 的随机字节必然产生大量短伪命中 | 只在 `.rdata/.data` 取字符串；高熵区命中一律不作证据 | 低 |
-| GBK 字节对扫描产出 **82 万条**"中文" | 对二进制字节对做 GBK 解码必然大量伪命中 | **废弃该方法**，改用 ASCII 字符串 + 语义关键词 | 中 |
-| UTF-16LE 扫描产出 **5.6 万条**伪中文 | 同上，二进制的偶发 `0x4E-0x9F` 高位字节 | **废弃该方法**，结果整体丢弃 | 中 |
-| PAK 2 字节周期异或爆破出现 8557 组"可行"密钥 | 约束太弱（只要可打印），无鉴别力 | 判定为退化结果，**丢弃**；改走动态读栈或取服务端口令表 | 中 |
-| crib drag 反推出的密钥只在前 16 字节成立 | 误把「多表异或」当「固定周期异或」 | 用全量解密后的熵 + `e_lfanew` 处签名做**反证**，确认受阻并换路线 | 中 |
-| `.zip` 用 zipfile 打不开 | 扩展名撒谎，实体是 zlib 流 | 先看文件头魔数，再选解码器 | 低 |
-| 内嵌载荷与主程序**体积相同但哈希不同** | 把"体积吻合"误当"内容相同" | 体积吻合只作为线索，必须哈希/逐字节确认 | 低 |
+| `rabin2` reports `Cannot open file` with a garbled path | The tool cannot handle non-ASCII paths | Copy to a pure-ASCII temp directory before analysis | low |
+| `IP`/`Nt`/`MZ` appearing in high-entropy "strings" | Entropy≈8 random bytes inevitably produce many short false hits | Only take strings from `.rdata/.data`; hits in high-entropy regions are never evidence | low |
+| GBK byte-pair scanning produced **820k** "Chinese" strings | GBK-decoding binary byte pairs inevitably produces many false hits | **Abandon the method**; switch to ASCII strings + semantic keywords | medium |
+| UTF-16LE scanning produced **56k** false Chinese strings | Same as above; occasional `0x4E-0x9F` high bytes in binary | **Abandon the method**; discard results wholesale | medium |
+| PAK 2-byte periodic XOR brute force produced 8557 "workable" keys | Constraint too weak (printable only), no discriminative power | Judge degenerate, **discard**; switch to dynamic stack reads or the server port password table | medium |
+| crib-drag recovered key holds only in the first 16 bytes | Mistook "multi-table XOR" for "fixed-period XOR" | Use full-decryption entropy + the signature at `e_lfanew` as **disproof**, confirm blocked, and switch routes | medium |
+| `.zip` cannot be opened with zipfile | The extension lies; the entity is a zlib stream | Check the file header magic first, then pick a decoder | low |
+| Embedded payload has **the same size but a different hash** than the main program | Mistook "size matches" for "content identical" | Size match is only a lead; must confirm by hash/byte comparison | low |
 
-## 工具链发现
+## Toolchain findings
 
-- **熵 + 导入数量 + 节区布局** 三件套能在几秒内判定「加壳桩」，是最省时的分诊手段：`.text` 熵 8.000 且导入 ≤ 5 个，几乎必然是运行时解密装载器。
-- **资源节体积异常**是发现内嵌载荷的第一线索；把资源里每个 `MYDATA`/自定义类型的体积与目录内已知文件体积对比，可直接锁定嵌套关系。
-- **crib drag 必须做反证**：反推出密钥后，一定要用「全量解密后的熵」和「结构字段（如 `e_lfanew`、`PE\0\0`）」验证，否则会把固定周期异或的巧合当成功。
-- **运行时残留常常比二进制更好读**：`%APPDATA%` 下的配置/缓存文件往往是「长度前缀 + 加密体」的简单结构，比分析加壳主程序高效得多。
-- **扩展名不可信**：`.zip` 实为 zlib、`.puk` 实为加密数据、`.dat` 实为 GBK 文本；一律先看魔数。
-- 对含非 ASCII 路径的 Windows 项目，**先复制样本到 ASCII 路径**应作为标准前置步骤。
+- The trio of **entropy + import count + section layout** can identify a "packed stub" in seconds and is the most time-saving triage: `.text` entropy 8.000 with ≤ 5 imports is almost certainly a runtime-decrypting loader.
+- **Anomalous resource section size** is the first lead to an embedded payload; compare each `MYDATA`/custom-type size in the resources against known file sizes in the directory to lock the nesting relationship directly.
+- **crib drag must include disproof**: after recovering a key, always validate with "full-decryption entropy" and "structural fields (e.g. `e_lfanew`, `PE\0\0`)", otherwise a fixed-period XOR coincidence is taken as success.
+- **Runtime residue is often easier to read than the binary**: config/cache files under `%APPDATA%` are often simple "length prefix + encrypted body" structures, far more efficient than cracking the packed main program.
+- **Extensions are untrustworthy**: `.zip` is really zlib, `.puk` really encrypted data, `.dat` really GBK text; always check the magic first.
+- For Windows projects with non-ASCII paths, **copy the sample to an ASCII path first** should be a standard prerequisite step.
 
-## 关键代码/命令
+## Key code/commands
 
 ```powershell
-# 0) 路由与授权门禁
+# 0) Routing and authorization gate
 powershell -NoProfile -ExecutionPolicy Bypass -File "<ROOT>\skills\scripts\master-route.ps1" `
-  -Hint "Windows 厚客户端 C/S 游戏客户端逆向分析" -ProjectRoot "<PROJECT_ROOT>"
+  -Hint "Windows thick-client C/S game client reverse analysis" -ProjectRoot "<PROJECT_ROOT>"
 powershell -NoProfile -ExecutionPolicy Bypass -File "<ROOT>\skills\scripts\case-init.ps1" `
   -Hint "<task>" -CaseName "<case>" -Preset offline-sample -Sample "<sample.exe>" -ProjectRoot "<PROJECT_ROOT>"
 
-# 1) ASCII 路径规避非 ASCII 路径坑
+# 1) ASCII path to avoid the non-ASCII path pitfall
 Copy-Item -LiteralPath "<PROJECT_ROOT>\{game}.exe" -Destination "C:\Temp\<ascii>\game.exe" -Force
 
-# 2) 加壳桩判定（熵 / 节区 / 导入 / overlay）
+# 2) Packed-stub determination (entropy / sections / imports / overlay)
 & "<r2>\rabin2.exe" -I "C:\Temp\<ascii>\game.exe"
 & "<r2>\rabin2.exe" -S "C:\Temp\<ascii>\game.exe"
 & "<r2>\rabin2.exe" -i "C:\Temp\<ascii>\game.exe"
-# 若可用，用 r2.bat 做符号化交叉引用（Windows 上主程序是 r2.bat 而非 r2.exe）
+# If available, use r2.bat for symbolic cross-references (the main program on Windows is r2.bat, not r2.exe)
 & "<r2>\r2.bat" -2 -q -e scr.color=0 -c "izz" "<sample>"
 ```
 
 ```python
-# 3) crib drag + 反证（PE 头是已知明文）
+# 3) crib drag + disproof (the PE header is known plaintext)
 MZ = bytes([0x4D,0x5A,0x90,0x00,0x03,0x00,0x00,0x00,0x04,0x00,0x00,0x00,0xFF,0xFF,0x00,0x00])
 ks = bytes(a ^ b for a, b in zip(cipher[:16], MZ))
-# 周期检测：若 16 字节内无更小周期 -> 固定周期异或假设可疑
+# period detection: if there is a smaller period within 16 bytes -> the fixed-period XOR assumption is suspect
 per = next((p for p in range(1, 17) if all(ks[i] == ks[i % p] for i in range(16))), None)
-# 反证：全量解密后熵仍≈8 或 e_lfanew 处非 'PE\0\0' -> 多表异或，静态受阻
+# disproof: after full decryption entropy is still ~8 or e_lfanew is not 'PE\0\0' -> multi-table XOR, statically blocked
 ```
 
 ```python
-# 4) 扩展名撒谎：先看魔数再选解码器
+# 4) The extension lies: check magic before picking a decoder
 import zlib
 d = open(path, 'rb').read()
 if d[:2] in (b'\x78\x9c', b'\x78\xda', b'\x78\x01'):
-    out = zlib.decompress(d)          # .zip 实为 zlib 流的情况
+    out = zlib.decompress(d)          # the case where .zip is really a zlib stream
 ```
 
-## 对本包的改进建议
+## Improvement suggestions for this package
 
-1. 在 `thick-client` 与 `reverse-engineering` 的 triage 清单里固化一条**「熵 8 + 导入 ≤5 ⇒ 加壳桩」**快速判据，并附「资源体积 ↔ 目录文件体积比对」找嵌套载荷的步骤。
-2. 新增 **crib-drag 反证**强制项：反推密钥后必须校验「全量解密熵」与「结构字段」，禁止仅凭前 N 字节断言解密成功——本次差点在这点上误判。
-3. 为「高熵区字符串」加显式警告：熵≈8 区域的关键词命中属噪声，不得作为能力证据写入报告。
-4. 在 Windows 逆向路线的前置步骤中加入**「路径含非 ASCII → 先复制到 ASCII 路径」**，避免各工具（rabin2/IDA 插件等）重复踩坑。
-5. 增加**「运行时残留优先」**提示：当主程序为加壳时，优先去 `%APPDATA%`/`%LOCALAPPDATA%`/注册表找配置与缓存，性价比高于硬啃解密算法。
+1. Fix a **"entropy 8 + imports ≤5 ⇒ packed stub"** fast criterion into the triage checklists of `thick-client` and `reverse-engineering`, with the step "compare resource size ↔ directory file size" to find nested payloads.
+2. Add a mandatory **crib-drag disproof** item: after recovering a key, must validate "full-decryption entropy" and "structural fields"; asserting decryption success from only the first N bytes is forbidden — this run nearly misjudged exactly here.
+3. Add an explicit warning for "strings in high-entropy regions": keyword hits in entropy≈8 regions are noise and must not be written into the report as capability evidence.
+4. Add **"path contains non-ASCII → copy to an ASCII path first"** to the prerequisites of the Windows reverse route, so tools (rabin2/IDA plugins etc.) do not repeatedly trip.
+5. Add a **"runtime residue first"** hint: when the main program is packed, prefer `%APPDATA%`/`%LOCALAPPDATA%`/registry for configs and caches; better value than grinding the decryption algorithm.
 
-## 可复用的模式/脚本片段
+## Reusable patterns/script snippets
 
-1. **两段式外壳识别模式**：外壳（正常 MSVC/MFC + 大资源节 + 网络与校验能力）→ 资源内嵌主程序（体积与目录内同名文件吻合）→ 主程序为加壳桩。识别到该模式后，优先分析**外壳**（未加壳、字符串全可读）而非主程序。
-2. **长度前缀配置记录模式**：`u32 length + payload`，且 `length` 常等于文件全长；据此可切出密文体，并判断文件是否被截断。
-3. **安装路径锚点模式**：把安装目录写入自有标记文件（BOM + GBK/本地编码），启动时比对实际路径 ⇒ 实现「移动即失效/自杀」。取证时应把该文件与目录实际路径一并固定。
-4. **完整性校验字段命名法**：`clientFileMD5` / `cDataTopMD5` 这类 camelCase 键名是定位反作弊逻辑的高价值路标，往往与 `configServerIP`、更新逻辑相邻出现。
-5. **方法作废纪律**：对退化/无鉴别力的爆破（如弱约束的短周期异或）与噪声爆炸的启发式（二进制广扫 CJK）应当**显式作废并写入台账**，避免其结论污染报告。
+1. **Two-segment wrapper identification pattern**: wrapper (normal MSVC/MFC + large resource section + network and check capabilities) → embedded main program in resources (size matches a same-named file in the directory) → main program is a packed stub. After identifying this pattern, prioritize analyzing the **wrapper** (unpacked, fully readable strings) over the main program.
+2. **Length-prefixed config record pattern**: `u32 length + payload`, where `length` often equals the total file length; use it to slice the ciphertext body and judge whether the file is truncated.
+3. **Install-path anchor pattern**: write the install directory into a self-marked file (BOM + GBK/local encoding) and compare the actual path at startup ⇒ achieving "moving it breaks/kills it". During forensics, pin that file together with the directory's actual path.
+4. **Integrity-check field naming heuristic**: camelCase keys like `clientFileMD5` / `cDataTopMD5` are high-value landmarks for locating anti-cheat logic, often adjacent to `configServerIP` and update logic.
+5. **Method-invalidation discipline**: degenerate/indiscriminate brute forces (e.g. weakly constrained short-period XOR) and noise-exploding heuristics (broad binary CJK scans) should be **explicitly invalidated and written into the ledger**, so their conclusions do not pollute the report.
 
-## 进化动作
+## Evolution actions
 
-- [x] 新增了 pitfalls 记录
-- [x] 更新了经验索引
-- [ ] 更新了路由矩阵
-- [ ] 更新了 tool-index
-- [ ] 更新了 bootstrap-manifest
-- [ ] 更新了子 skill 文档
+- [x] Added pitfalls entries
+- [x] Updated the experience index
+- [ ] Updated the routing matrix
+- [ ] Updated tool-index
+- [ ] Updated bootstrap-manifest
+- [ ] Updated sub-skill docs
 
-## 环境信息
+## Environment info
 
 - OS: Windows 11 x64
-- 工具版本: radare2 6.1.4 (rabin2/rahash2/r2.bat), Python 3 (msys64 ucrt64), zlib
-- 目标平台/版本: Windows x86 PE32 / 32 位 Mir2 系游戏客户端
+- Tool versions: radare2 6.1.4 (rabin2/rahash2/r2.bat), Python 3 (msys64 ucrt64), zlib
+- Target platform/version: Windows x86 PE32 / 32-bit Mir2-family game client
 
-## 脱敏要求
+## Sanitization requirements
 
-本文仅保留通用结构、字节级格式特征、能力类别与分析手法。样本名、游戏名、安装目录、机器 ID、内部工程名、开发者路径、PDB 路径、真实域名、文件哈希与具体偏移均已替换为占位符或省略；未附带样本文件与解压产物。
+This file retains only generic structure, byte-level format characteristics, capability categories, and analysis methods. Sample names, game names, install directories, machine IDs, internal project names, developer paths, PDB paths, real domains, file hashes, and specific offsets have been replaced with placeholders or omitted; no sample files or extraction artifacts attached.

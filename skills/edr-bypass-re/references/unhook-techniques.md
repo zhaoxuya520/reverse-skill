@@ -1,16 +1,16 @@
-# Unhook / 直接 / 间接 syscall 技术清单
+# Unhook / Direct / Indirect Syscall Techniques List
 
-> 仅限授权红队 / 对抗演练 / 自有产品测试，禁止用于未授权目标。
+> Authorized red team / adversary emulation / testing of your own products only; prohibited against unauthorized targets.
 
-本文档汇总当前主流的"绕过用户态 hook"技术，从最经典的 unhook 到最新的 hardware breakpoint Blindside。
-所有技术都对照 MITRE ATT&CK T1562.001 / T1027 / T1055，便于报告输出。
+This document summarizes mainstream current techniques for "bypassing user-mode hooks", from the classic unhook to the latest hardware breakpoint Blindside.
+All techniques are mapped to MITRE ATT&CK T1562.001 / T1027 / T1055, to facilitate reporting.
 
 ## 1. Peruns Fart / Fresh Ntdll from disk
 
-### 原理
+### Principle
 
-EDR 的 hook 全部位于 **当前进程内存中的 ntdll.dll**。磁盘上 `C:\Windows\System32\ntdll.dll` 是干净的。
-所以只要把磁盘 ntdll 重新映射进当前进程并覆盖内存中的 `.text` 段，hook 就被擦掉。
+All EDR hooks live in **the ntdll.dll in the current process's memory**. The `C:\Windows\System32\ntdll.dll` on disk is clean.
+So simply remapping the on-disk ntdll into the current process and overwriting the in-memory `.text` section erases the hooks.
 
 ```text
 当前进程 ntdll.dll (RWX)
@@ -23,7 +23,7 @@ EDR 的 hook 全部位于 **当前进程内存中的 ntdll.dll**。磁盘上 `C:
   磁盘 C:\Windows\System32\ntdll.dll  ← 干净
 ```
 
-### 实现要点
+### Implementation Notes
 
 ```c
 // 步骤：
@@ -36,17 +36,17 @@ EDR 的 hook 全部位于 **当前进程内存中的 ntdll.dll**。磁盘上 `C:
 // 7. NtProtectVirtualMemory 还原为 RX
 ```
 
-### 注意
+### Cautions
 
-- `NtProtectVirtualMemory` 本身可能就是 hook 的 → 链式问题。解决：先用 **直接 syscall** 调 `NtProtectVirtualMemory`
-- 现代 EDR 已经监控 `NtProtectVirtualMemory` 对 ntdll 内存的 W 操作，需要配合 ETW patch
-- Peruns Fart 在 ETW-TI 下会留下事件 `KERNEL_MODULE_LOAD`、`PROTECTVM` — 一定要先压 ETW
+- `NtProtectVirtualMemory` itself may be hooked -> a chained problem. Solution: first call `NtProtectVirtualMemory` via a **direct syscall**
+- Modern EDRs already monitor `NtProtectVirtualMemory` writes to ntdll memory and must be combined with an ETW patch
+- Peruns Fart leaves `KERNEL_MODULE_LOAD` and `PROTECTVM` events under ETW-TI - ETW must be suppressed first
 
-## 2. 直接 syscall (Direct Syscall)
+## 2. Direct Syscall
 
-### 原理
+### Principle
 
-不调用 ntdll 的导出函数，自己写 syscall stub：
+Do not call ntdll export functions; write your own syscall stub:
 
 ```asm
 NtAllocateVirtualMemory:
@@ -56,9 +56,9 @@ NtAllocateVirtualMemory:
     ret
 ```
 
-`syscall` 指令直接从用户态跳到内核 SSDT，跳过任何用户态 hook。
+The `syscall` instruction jumps directly from user mode to the kernel SSDT, skipping any user-mode hook.
 
-### SysWhispers3 用法
+### Using SysWhispers3
 
 ```powershell
 git clone https://github.com/klezVirus/SysWhispers3
@@ -66,7 +66,7 @@ cd SysWhispers3
 python3 syswhispers.py --preset all --action edit -o syscalls
 ```
 
-输出：
+Output:
 
 ```text
 syscalls.h    - 函数声明
@@ -75,7 +75,7 @@ syscalls.asm  - MASM 汇编 stub
 syscallsstubs.std.x64.asm  - 标准直接 syscall
 ```
 
-在 Visual Studio 中：
+In Visual Studio:
 
 ```text
 1. 把 .asm 加入项目，启用 MASM (Custom Build Tool)
@@ -83,7 +83,7 @@ syscallsstubs.std.x64.asm  - 标准直接 syscall
 3. 调用 Sw3NtAllocateVirtualMemory(...) 替换原 NtAllocateVirtualMemory
 ```
 
-### 最小直接 syscall 调 NtCreateFile（C 代码骨架）
+### Minimal Direct Syscall to NtCreateFile (C code skeleton)
 
 ```c
 // syscalls.asm（节选）
@@ -144,16 +144,16 @@ int main(void) {
 }
 ```
 
-### 缺点
+### Drawbacks
 
-- syscall 指令位于 implant 自己的 `.text` 段（非 ntdll 内）→ kernel-mode telemetry 容易看出 "syscall from non-ntdll address"
-- 这就是 indirect syscall 出现的原因
+- The syscall instruction resides in the implant's own `.text` section (not inside ntdll) -> kernel-mode telemetry easily spot this as a "syscall from a non-ntdll address"
+- This is why indirect syscalls exist
 
-## 3. 间接 syscall (Indirect Syscall)
+## 3. Indirect Syscall
 
-### 原理
+### Principle
 
-syscall 指令仍然来自 ntdll.dll（合法地址），只是 SSN 和返回地址我们自己控制：
+The syscall instruction still comes from ntdll.dll (a legitimate address); we merely control the SSN and the return address ourselves:
 
 ```text
 implant 代码：
@@ -162,10 +162,10 @@ implant 代码：
     jmp [<ntdll 中某个 syscall;ret gadget 的地址>]   ; 不是 syscall 在 implant 里
 ```
 
-跳到的 gadget 通常就是 `Nt*` 函数末尾的 `syscall; ret` 两字节序列。
-kernel-mode ETW provider 看到的 RIP 是 ntdll 地址，符合合法行为模式。
+The gadget jumped to is usually the two-byte `syscall; ret` sequence at the end of an `Nt*` function.
+The kernel-mode ETW provider sees RIP inside ntdll, matching legitimate behavior patterns.
 
-### SysWhispers3 indirect 模式
+### SysWhispers3 Indirect Mode
 
 ```powershell
 python3 syswhispers.py --preset all --action edit --mode jumper -o syscalls
@@ -173,7 +173,7 @@ python3 syswhispers.py --preset all --action edit --mode jumper -o syscalls
 # --mode jumper_randomized => 随机化 jmp 目标减少签名
 ```
 
-生成的 stub：
+Generated stub:
 
 ```asm
 Sw3NtAllocateVirtualMemory PROC
@@ -190,20 +190,20 @@ Sw3NtAllocateVirtualMemory ENDP
 
 ## 4. Hell's Gate / Halo's Gate / Tartarus Gate
 
-三者解决"SSN 动态解析"的演进。
+The evolution of the three approaches to "dynamic SSN resolution".
 
 ### Hell's Gate
 
-- 假设 ntdll 未被 hook
-- 在 implant 启动时遍历 ntdll 的 `Nt*` 导出，从前 4 字节 `mov eax, <SSN>` 提取 SSN
-- 优点：不写死 SSN，跨 Windows 版本通用
-- 缺点：如果 ntdll 已经被 hook（第一字节变成 jmp），提取失败
+- Assumes ntdll is not hooked
+- At implant startup, walk ntdll's `Nt*` exports and extract the SSN from the first 4 bytes `mov eax, <SSN>`
+- Advantage: no hardcoded SSN, works across Windows versions
+- Drawback: if ntdll is already hooked (first byte becomes a jmp), extraction fails
 
 ### Halo's Gate
 
-- 修复 Hell's Gate 的 hook 问题
-- 如果发现某个函数被 hook（不是标准 prologue），就**向上 / 向下扫描 ±N 个函数**
-- 利用 ntdll 中 `Nt*` 函数 SSN 是连续递增的事实，从邻居反推被 hook 函数的 SSN
+- Fixes Hell's Gate's hook problem
+- If a function is found to be hooked (not a standard prologue), **scan forward / backward over +/- N functions**
+- Exploiting the fact that `Nt*` function SSNs in ntdll increase consecutively, infer the hooked function's SSN from its neighbors
 
 ```text
 正常情况：
@@ -219,11 +219,11 @@ Sw3NtAllocateVirtualMemory ENDP
 
 ### Tartarus Gate
 
-- 进一步处理 **Hook 改了 SSN 但保留了 syscall 指令** 的高级 hook
-- 同时校验 SSN 与 syscall;ret gadget 地址
-- 三者结合提供最稳定的 indirect syscall 基础
+- Further handles advanced hooks where **the SSN was changed but the syscall instruction was retained**
+- Simultaneously validates the SSN and the syscall;ret gadget address
+- The combination of the three provides the most stable foundation for indirect syscalls
 
-### 参考实现位置（在自举的 git clone 后）
+### Reference Implementation Locations (after a self-bootstrapped git clone)
 
 ```text
 Hell's Gate:    am0nsec/HellsGate
@@ -234,19 +234,19 @@ SysWhispers3:   集成了三者
 
 ## 5. Hardware Breakpoint Blindside
 
-### 原理
+### Principle
 
-利用调试寄存器 `DR0-DR3` 在 EDR hook trampoline 的入口设硬件断点；
-设置 VEH (Vectored Exception Handler) 在断点命中时把 RIP **直接改到 hook trampoline 后面**，
-跳过 EDR 的检测代码，落到 ntdll 真正的 syscall 段。
+Use the debug registers `DR0-DR3` to set hardware breakpoints at the entry of the EDR hook trampoline;
+Set a VEH (Vectored Exception Handler) so that, when the breakpoint fires, RIP is **changed directly to just past the hook trampoline**,
+skipping the EDR's detection code and landing on ntdll's real syscall section.
 
-### 优势
+### Advantages
 
-- 不需要写 ntdll 内存（无 `NtProtectVirtualMemory` 告警）
-- 不需要 unhook（hook 还在那，只是被绕过）
-- ETW-TI 看不到内存修改
+- No need to write ntdll memory (no `NtProtectVirtualMemory` alert)
+- No need to unhook (the hook remains, just bypassed)
+- ETW-TI cannot see memory modifications
 
-### 实现骨架
+### Implementation Skeleton
 
 ```c
 // 1. AddVectoredExceptionHandler
@@ -269,30 +269,30 @@ LONG CALLBACK Blindside(EXCEPTION_POINTERS* ep) {
 }
 ```
 
-### 限制
+### Limitations
 
-- 每个线程独立 DRx → 多线程要分别设
-- 一些 EDR 已经 hook `NtSetContextThread` / `NtGetContextThread`，要先用前面的技术绕过它
-- Win11 22H2+ 引入 HVCI / 一些反调试缓解可能干扰
+- Each thread has its own DRx -> set them separately for multiple threads
+- Some EDRs already hook `NtSetContextThread` / `NtGetContextThread`; these techniques must be used first to bypass them
+- Win11 22H2+ introduced HVCI / some anti-debugging mitigations that may interfere
 
 ## 6. Call Stack Spoofing
 
-### 问题
+### Problem
 
-现代 EDR 在 `NtAllocateVirtualMemory` / `NtCreateThreadEx` 等 syscall 内核入口处会调用 `RtlCaptureStackBackTrace`，
-拿到完整调用栈上报。implant 的栈会出现 **non-image-backed memory** 帧 → 高置信告警。
+Modern EDRs call `RtlCaptureStackBackTrace` at kernel entry points of syscalls such as `NtAllocateVirtualMemory` / `NtCreateThreadEx`,
+obtaining the full call stack and reporting it. The implant's stack will show **non-image-backed memory** frames -> high-confidence alert.
 
-### 方案 A：CallStackSpoofer（William Burgess）
+### Approach A: CallStackSpoofer (William Burgess)
 
-实现思路：
+Implementation idea:
 
-1. 在 syscall 前 swap 当前线程栈 → 一个伪造的合法栈
-2. 伪造的栈帧填充诸如 `kernel32!BaseThreadInitThunk → ntdll!RtlUserThreadStart` 这种全合法返回链
-3. syscall 返回后 swap 回真实栈
+1. Before the syscall, swap the current thread's stack -> a forged legitimate stack
+2. Fill the forged stack frames with a fully legitimate return chain such as `kernel32!BaseThreadInitThunk -> ntdll!RtlUserThreadStart`
+3. After the syscall returns, swap back to the real stack
 
-### 方案 B：SilentMoonwalk
+### Approach B: SilentMoonwalk
 
-更激进，使用 desynchronized stack：
+More aggressive, using a desynchronized stack:
 
 ```text
 执行流程：
@@ -303,36 +303,36 @@ LONG CALLBACK Blindside(EXCEPTION_POINTERS* ep) {
                 trampoline 还原 → 继续 implant 代码
 ```
 
-关键是 unwinding：让 `RtlVirtualUnwind` 走入伪造的 `RUNTIME_FUNCTION` / `UNWIND_INFO` 链。
+The key is unwinding: make `RtlVirtualUnwind` walk into the forged `RUNTIME_FUNCTION` / `UNWIND_INFO` chain.
 
-### 实战 OPSEC 建议
+### Practical OPSEC Recommendations
 
-- call stack spoof + indirect syscall + ETW patch 是当前过 CrowdStrike / SentinelOne 比较稳的组合
-- 在 sleep 阶段也要 spoof，单纯执行时 spoof 是不够的（EDR 会定期采样）
+- Call stack spoof + indirect syscall + ETW patch is currently a relatively stable combination against CrowdStrike / SentinelOne
+- Spoofing is also required during the sleep phase; spoofing only during execution is insufficient (EDRs sample periodically)
 
-## 7. 技术选型对照表
+## 7. Technique Selection Comparison Table
 
-| 技术 | 对抗 | 复杂度 | 当前有效性 | ATT&CK |
+| Technique | Counters | Complexity | Current effectiveness | ATT&CK |
 |------|------|--------|------------|--------|
-| Peruns Fart | 用户态 hook | 低 | 中（易被 ETW 抓） | T1562.001 |
-| Direct syscall (SysWhispers) | 用户态 hook | 低 | 低-中（kernel 看 RIP 在 implant） | T1106 / T1562.001 |
-| Indirect syscall (jumper) | 用户态 hook + kernel RIP 检测 | 中 | 中-高 | T1106 |
-| Hell's / Halo's / Tartarus | SSN 解析 | 中 | 高（基础设施） | T1027 |
-| HWBP Blindside | hook + 无写操作 | 高 | 高 | T1562.001 |
-| CallStackSpoofer / SilentMoonwalk | call stack telemetry | 高 | 高 | T1564 |
+| Peruns Fart | User-mode hooks | Low | Medium (easily caught by ETW) | T1562.001 |
+| Direct syscall (SysWhispers) | User-mode hooks | Low | Low-Medium (kernel sees RIP in the implant) | T1106 / T1562.001 |
+| Indirect syscall (jumper) | User-mode hooks + kernel RIP detection | Medium | Medium-High | T1106 |
+| Hell's / Halo's / Tartarus | SSN resolution | Medium | High (infrastructure) | T1027 |
+| HWBP Blindside | Hooks + no write operations | High | High | T1562.001 |
+| CallStackSpoofer / SilentMoonwalk | Call stack telemetry | High | High | T1564 |
 
-实战推荐链：**Halo's Gate + indirect syscall + CallStackSpoofer + ETW patch**。
+Recommended practical chain: **Halo's Gate + indirect syscall + CallStackSpoofer + ETW patch**.
 
-## 参考资料
+## References
 
-- SysWhispers3：<https://github.com/klezVirus/SysWhispers3>
-- Hell's Gate / Halo's Gate POC：<https://github.com/am0nsec/HellsGate>、<https://github.com/SafeBreach-Labs/HalosGate-PoC>
-- Tartarus Gate：<https://github.com/trickster0/TartarusGate>
-- CallStackSpoofer：<https://github.com/WithSecureLabs/CallStackSpoofer>
-- SilentMoonwalk：<https://github.com/klezVirus/SilentMoonwalk>
-- Blindside（hardware breakpoint）：<https://www.cyberark.com/resources/threat-research-blog/blindside-a-new-technique-for-edr-evasion-with-hardware-breakpoints>
-- MITRE T1562.001：<https://attack.mitre.org/techniques/T1562/001/>
+- SysWhispers3: <https://github.com/klezVirus/SysWhispers3>
+- Hell's Gate / Halo's Gate POC: <https://github.com/am0nsec/HellsGate>, <https://github.com/SafeBreach-Labs/HalosGate-PoC>
+- Tartarus Gate: <https://github.com/trickster0/TartarusGate>
+- CallStackSpoofer: <https://github.com/WithSecureLabs/CallStackSpoofer>
+- SilentMoonwalk: <https://github.com/klezVirus/SilentMoonwalk>
+- Blindside (hardware breakpoint): <https://www.cyberark.com/resources/threat-research-blog/blindside-a-new-technique-for-edr-evasion-with-hardware-breakpoints>
+- MITRE T1562.001: <https://attack.mitre.org/techniques/T1562/001/>
 
-## 路由回调
+## Routing Callback
 
-unhook 仅是绕过的一半，另一半是 telemetry 失明：进入 `references/telemetry-blinding.md`。
+Unhooking is only half of the bypass; the other half is telemetry blinding: proceed to `references/telemetry-blinding.md`.

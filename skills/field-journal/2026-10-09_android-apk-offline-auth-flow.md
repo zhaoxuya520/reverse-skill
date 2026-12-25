@@ -1,34 +1,34 @@
-# 2026-10-09 Android APK 离线授权链与内置载荷分析
+# 2026-10-09 Android APK offline authorization chain and embedded payload analysis
 
-## 场景分类
+## Scenario category
 
-Android APK / 离线静态分析 / Kotlin 协程 / Smali 回退 / 内置原生载荷
+Android APK / offline static analysis / Kotlin coroutines / Smali fallback / embedded native payload
 
-## 可复用流程
+## Reusable workflow
 
-1. 先固定原始 APK 的 SHA-256、ZIP CRC、DEX、原生库和关键 assets 清单。
-2. 同时使用 JADX 与 Apktool；Java 负责高层定位，Smali 负责关键方法的事实确认。
-3. 从登录布局和 Activity 找到输入入口，再沿协程类、请求构造类和响应模型恢复授权数据流。
-4. 当 JADX 对关键协程方法输出 `Method not decompiled` 时，直接定位对应 Smali 方法，不根据残缺 Java 猜测。
-5. 对 gzip 或其他封装的 native asset 流式解压，仅计算魔数、大小、哈希、熵和特征字符串，不执行载荷。
-6. 将 Manifest、Java、Smali、脚本和载荷分别固定为 Evidence，再形成 Finding 与 callflow Path。
+1. First pin down the original APK's SHA-256, ZIP CRCs, DEX, native libraries, and key assets inventory.
+2. Use JADX and Apktool together; Java handles high-level location, Smali confirms facts about key methods.
+3. Find the input entry from the login layout and Activity, then recover the authorization data flow along the coroutine class, request builder class, and response model.
+4. When JADX emits `Method not decompiled` for a key coroutine method, go straight to the corresponding Smali method; do not guess from incomplete Java.
+5. Stream-decompress gzip or other wrapped native asset streams and compute only magic, size, hash, entropy, and characteristic strings; do not execute the payload.
+6. Pin Manifest, Java, Smali, scripts, and payload as separate Evidence, then form Findings and a callflow Path.
 
-## 关键 Evidence 模式
+## Key Evidence patterns
 
-- E-001：原始样本哈希、ZIP 完整性和内容清单。
-- E-006：JADX 未完整还原的方法清单，为切换 Smali 提供依据。
-- E-007：从 Smali 固定请求类型、证明信息、响应字段和成功结果。
+- E-001: original sample hash, ZIP integrity, and content inventory.
+- E-006: list of methods JADX did not fully recover, justifying the switch to Smali.
+- E-007: request types, proof data, response fields, and success result pinned from Smali.
 
-## 核心 Finding
+## Core Finding
 
-授权流程可通过“界面输入 → 协程登录方法 → 本机证明 Map → 加密传输请求 → 令牌/到期时间/并发限制 → 本地会话状态”恢复。若关键方法未反编译，Smali 可提供足够的调用链证据，但后台真实规则仍需单独授权的隔离动态分析。
+The authorization flow can be recovered as "UI input → coroutine login method → local proof Map → encrypted transport request → token/expiry/concurrency limit → local session state". If key methods fail to decompile, Smali provides sufficient call-chain evidence, but the real backend rules still require separately authorized isolated dynamic analysis.
 
-## 踩坑与改进
+## Pitfalls and improvements
 
-- PowerShell 读取 Markdown 时，正则行尾需要兼容 `\r\n`；否则固定哈希可能被误报为不匹配。
-- 压缩文件和解压后载荷的熵不可混用，报告中应注明测量对象。
-- 未经批准不要运行内置脚本、ELF、APK 或连接其后台；静态结论应明确标记动态验证缺口。
+- When PowerShell reads Markdown, regex line endings must tolerate `\r\n`; otherwise pinned hashes may be falsely reported as mismatched.
+- Entropy of the compressed file and of the decompressed payload must not be conflated; reports should state which object was measured.
+- Do not run embedded scripts, ELF, or APK, or connect to their backend, without approval; static conclusions must explicitly flag the dynamic verification gap.
 
-## 隐私处理
+## Privacy handling
 
-本文不记录真实样本路径、包名、域名、证书主体、第三方应用名称、令牌或用户数据。
+This file records no real sample paths, package names, domains, certificate subjects, third-party app names, tokens, or user data.
