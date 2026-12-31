@@ -21,7 +21,8 @@ ALLOWED_BINARY_HASHES = {
         "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046",
 }
 EXECUTABLE_SUFFIXES = {
-    ".ps1", ".sh", ".py", ".js", ".mjs", ".cjs", ".java", ".bat", ".cmd"
+    ".ps1", ".sh", ".py", ".js", ".mjs", ".cjs", ".java", ".bat", ".cmd",
+    ".gradle"
 }
 BINARY_SUFFIXES = {
     ".exe", ".dll", ".so", ".dylib", ".sys", ".jar", ".zip", ".7z",
