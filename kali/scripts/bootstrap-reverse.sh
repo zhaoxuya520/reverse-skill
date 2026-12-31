@@ -215,7 +215,9 @@ install_github_release() {
     release_json=$(curl --fail --silent --show-error --location "$api_url")
 
     local asset
-    asset=$(printf '%s' "$release_json" | jq -cer --arg regex "$asset_regex" '.assets[] | select(.name | test($regex)) | {name, browser_download_url, digest}' | head -n1)
+    # jq -e exits non-zero when no asset matches; with set -euo pipefail the
+    # raw assignment would kill the script before the friendly error below.
+    asset=$(printf '%s' "$release_json" | jq -cer --arg regex "$asset_regex" '.assets[] | select(.name | test($regex)) | {name, browser_download_url, digest}' | head -n1) || asset=''
     if [[ -z "$asset" || "$asset" == "null" ]]; then
         log_err "未找到匹配 $asset_regex 的 release asset (tag=${release_tag:-latest})"
         return 1
@@ -273,11 +275,15 @@ install_github_release() {
         *.zip)
             tmp_extract=$(mktemp -d /tmp/reverse-bootstrap-extract.XXXXXX)
             unzip -qo "$tmp_file" -d "$tmp_extract"
-            # 如果只有一个顶层目录，strip 它
-            local top_dirs
-            top_dirs=$(find "$tmp_extract" -maxdepth 1 -mindepth 1 -type d)
-            if [[ $(printf '%s\n' "$top_dirs" | wc -l) -eq 1 ]]; then
-                cp -a "$top_dirs"/. "$install_dir/"
+            # 如果只有一个顶层目录，strip 它。
+            # 统计全部顶层条目（不只是 -type d）：空解包结果或“1 个目录 + 根级文件”
+            # 都必须走整目录拷贝，否则会出现 `cp -a /.` 或静默丢文件。
+            # 与通用版 skills/scripts/bootstrap-reverse.sh 的 extract_archive 对齐。
+            local top_entries top_one
+            top_entries=$(find "$tmp_extract" -maxdepth 1 -mindepth 1)
+            top_one=$(printf '%s\n' "$top_entries" | head -n1)
+            if [[ $(printf '%s\n' "$top_entries" | wc -l) -eq 1 ]] && [[ -n "$top_one" && -d "$top_one" ]]; then
+                cp -a "$top_one"/. "$install_dir/"
             else
                 cp -a "$tmp_extract"/. "$install_dir/"
             fi
@@ -323,7 +329,9 @@ register_mcp_server() {
     fi
 
     if command -v jq &>/dev/null; then
-        local tmp_file="/tmp/mcp-config-$$.json"
+        # mktemp 在配置目录内：同文件系统原子 rename，且不可被 symlink 抢占
+        local tmp_file
+        tmp_file=$(mktemp "$config_path.tmp.XXXXXX")
         jq ".mcpServers.\"${server_name}\" = ${config_json}" "$config_path" > "$tmp_file"
         mv "$tmp_file" "$config_path"
         log_ok "MCP server '$server_name' 已注册到 $config_path"
