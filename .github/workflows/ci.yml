@@ -173,6 +173,10 @@ jobs:
         shell: bash
         run: bash skills/scripts/test-client-neutral-bootstrap.sh
 
+      - name: Burp interrupted HTTP response regression tests
+        shell: bash
+        run: node --test burp-mcp-full/test/mcp-bridge-response-errors.test.js
+
       - name: Structured routing parity (Bash)
         shell: bash
         run: |
