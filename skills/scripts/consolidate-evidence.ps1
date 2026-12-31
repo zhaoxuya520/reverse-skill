@@ -13,6 +13,24 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$allowedSeverity = @('critical', 'high', 'medium', 'low', 'info', 'n/a', 'n/a_re')
+$allowedStatus = @('candidate', 'validated', 'false_positive', 'accepted_risk', 'superseded')
+$allowedConfidence = @('high', 'medium', 'low')
+$severityValue = $Severity.ToLowerInvariant()
+if ($allowedSeverity -notcontains $severityValue) {
+    throw ("Invalid -Severity '{0}' (allowed: {1})" -f $Severity, ($allowedSeverity -join ', '))
+}
+$statusValue = $Status.ToLowerInvariant()
+if ($allowedStatus -notcontains $statusValue) {
+    throw ("Invalid -Status '{0}' (allowed: {1})" -f $Status, ($allowedStatus -join ', '))
+}
+$confidenceValue = $Confidence.ToLowerInvariant()
+if ($allowedConfidence -notcontains $confidenceValue) {
+    throw ("Invalid -Confidence '{0}' (allowed: {1})" -f $Confidence, ($allowedConfidence -join ', '))
+}
+$Severity = $severityValue
+$Status = $statusValue
+$Confidence = $confidenceValue
 if (-not (Test-Path -LiteralPath $CaseRoot)) { Write-Error "CaseRoot not found: $CaseRoot" }
 
 $evidenceDir = Join-Path $CaseRoot "evidence"
