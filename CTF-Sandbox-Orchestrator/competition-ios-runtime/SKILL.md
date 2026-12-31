@@ -9,7 +9,7 @@ Use this skill only as a downstream specialization after `$ctf-sandbox-orchestra
 
 Use this skill when the decisive path runs through live iOS trust boundaries rather than static strings or plist values alone.
 
-Reply in Simplified Chinese unless the user explicitly requests English.
+Reply in English unless the user explicitly requests otherwise.
 
 ## Quick Start
 

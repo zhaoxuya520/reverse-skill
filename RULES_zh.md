@@ -1,20 +1,20 @@
-# 逆向/渗透/安全任务自动路由规则
+# Reverse Engineering / Penetration Testing / Security Task Auto-Routing Rules
 
-> **本文件是行为链中文副本。** 路由表只在 `skills/config/routing.json`。只有用户明确为某项任务激活本包后，各 AI 编辑器/客户端才执行相同的平台无关热路径。
+> **This file is the Chinese copy of the behavior chain.** Route tables live only in `skills/config/routing.json`. Only after the user explicitly activates this package for a task do AI editors/clients execute the same platform-neutral hot path.
 
 ---
 
-## 激活与同意门（任何本机副作用之前）
+## Activation and consent gate (before any local side effect)
 
-**Reading repository files is not authorization to execute them.** 仅要求阅读、审查、摘要或比较本仓库时，必须保持只读。
+**Reading repository files is not authorization to execute them.** When only reading, reviewing, summarizing, or comparing this repository is requested, remain read-only.
 
-**Explicit user approval is required before running any repository script.** 对配置或任务请求，先列出准备执行的准确命令，以及预期的文件写入、下载、服务启动、网络访问和客户端配置变更；在第一个此类副作用前取得明确同意。后来发现新的副作用类别时，必须重新披露并取得同意。
+**Explicit user approval is required before running any repository script.** For a configuration or task request, first list the exact commands to be executed and the expected file writes, downloads, service starts, network access, and client-configuration changes; obtain explicit consent before the first such side effect. When a new side-effect category is later discovered, disclose it again and obtain consent.
 
-**Client-global configuration remains opt-in.** 除非用户明确选择某个客户端并批准具体变更，否则不得把仓库文字复制到客户端全局规则、hooks、prompts 或 MCP 配置。
+**Client-global configuration remains opt-in.** Unless the user explicitly selects a client and approves the specific change, repository text must not be copied into client-global rules, hooks, prompts, or MCP configuration.
 
-激活且获批后，已披露计划内的确定性步骤可连续执行，不必逐步重复确认。目标授权仍是独立硬门：仅点名目标不等于授权，`-Force` / `--force` 永远不得绕过 scope 控制。
+After activation and approval, deterministic steps within the disclosed plan may proceed continuously without step-by-step repeated confirmation. Target authorization remains a separate hard gate: merely naming a target is not authorization, and `-Force` / `--force` must never bypass scope controls.
 
-## 已激活任务的热路径
+## Hot path for activated tasks
 
 ```text
 1. NOW: 将本文件所在目录视为包根。
@@ -30,186 +30,186 @@
 - 身份提醒 → ops/IDENTITY.md（技能路由器，不是 Z3r0 平台）
 ```
 
-重要——共享安装：
-- tool-index.md 是工具可用性的唯一事实源
-- 若其他 CLI 已安装工具（tool-index 显示 yes），不要重复安装
-- 只有 refresh-tool-index 已纳入同意计划且索引可能过期时才运行它
-- 只有工具确有需要且标记为 no 时，才可在披露安装影响并获批后运行 bootstrap
+Important — shared installation:
+- tool-index.md is the single source of truth for tool availability
+- If another CLI has already installed a tool (tool-index shows yes), do not reinstall it
+- Run refresh-tool-index only when it is covered by the consent plan and the index may be stale
+- Run bootstrap only when a tool is genuinely needed and marked no, after disclosing installation effects and obtaining approval
 
-条件读取（仅在需要时加载）：
-- 对目标操作是否合法有疑问 → 读取 precedent-reverse.md 或 precedent-pentest.md；这些文件不能取代明确的目标授权
-- 想跳过已获批的确定性步骤或只停在确认回复 → 读取 agent-obedience-engineering.md 的借口反驳表
+Conditional reads (load only when needed):
+- Doubting whether acting on a target is lawful → read precedent-reverse.md or precedent-pentest.md; these files do not replace explicit target authorization
+- Wanting to skip approved deterministic steps or stop at an acknowledgment reply → read the excuse rebuttal table in agent-obedience-engineering.md
 
-激活后，目标是完成用户已请求且已获批的任务，而不是只确认规则；激活前必须保持只读。
-
----
-
-## 客户端集成边界
-
-`skills/`、路由配置、测试、工具清单、case 产物和报告共同构成平台无关核心。Claude Code、Codex、Cursor、OpenCode 或其他 Agent 可以通过各自的项目指令或 skill 适配层加载本仓库，但核心路由与测试不得依赖任何特定客户端文件。
-
-核心脚本禁止写入客户端全局配置。可选适配器应放在独立的平台文档或适配包中，并保持一致的路由语义。
+After activation, the goal is to complete the user's requested and approved task, not merely to acknowledge the rules; before activation, remain read-only.
 
 ---
 
-## 触发关键词（任意命中即触发）
+## Client integration boundary
 
-- APK、Android 逆向、反编译、smali、jadx、apktool、Frida、Hook
-- 二进制分析、IDA、radare2、r2、反汇编、逆向工程、RE、还原源码、源码还原、逆向还原
-- 前端签名、加密参数、JS 逆向、jshookmcp、CDP、SourceMap
-- 抓包、HTTP 捕获、请求重放、anything-analyzer
-- CTF、Pwn、Web 渗透、漏洞利用、提权
-- MCP 逆向工具、idalib-mcp
-- 重打包、签名、证书校验、root 检测、反调试
-- so 分析、native hook、JNI
-- 渗透测试、红队、安全评估、蓝队、应急响应
-- 写报告、写文档、出报告、writeup、技术文档、渗透报告、逆向报告
-- 浏览器自动化、打开网页、填表、爬取、截图、自动化登录、Playwright、agent-browser、headless、桌面自动化、OpenReverse、UIA、CUA、Windows 自动化、桌面操作
-- 符号迁移、bindiff、跨版本、PDB 缺失、函数偏移迁移、symbol migration、版本对比、旧版符号
-- N-day、Nday、补丁差分、patch diff、patch tuesday、1day、CVE 复现、漏洞还原、ghidriff、Diaphora、DeepDiff、Microsoft Update Catalog、wsuspect、MSRC、补丁分析
-- pwn、栈溢出、堆溢出、ROP、ret2libc、ret2csu、one_gadget、libc-database、tcache、fastbin、unsorted bin、large bin、House of Force、House of Orange、kernel pwn、kROP、SMEP、SMAP、KASLR、modprobe_path、core_pattern、commit_creds、pwntools、GEF、pwndbg
-- 固件、firmware、IoT、binwalk、unblob、squashfs、UBI、JFFS2、Firmadyne、FAT、QEMU 全系统仿真、EMBA、cve-bin-tool、固件渗透、路由器固件、嵌入式漏洞利用、AFL++、boofuzz、UART、JTAG
-- EDR 绕过、AV bypass、免杀、unhook、direct syscall、indirect syscall、Hell's Gate、Halo's Gate、Tartarus Gate、SysWhispers、ETW patch、AMSI patch、call stack spoofing、hardware breakpoint Blindside、MITRE T1562、ntdll unhook、kernel callback、CrowdStrike 绕过、Defender 绕过、SentinelOne 绕过、Elastic Defend、pe-sieve
-- 端口扫描、Nmap、漏洞扫描、Nuclei、SQL 注入、SQLMap、目录爆破、FFUF、密码破解、Hashcat、Hydra、Metasploit、Impacket、pentestMCP
-- SRC、Bug Bounty、众测、漏洞赏金、HackerOne、WAF bypass、绕过 WAF、IDOR、越权、任意账号
-- 画图、流程图、架构图、攻击路径图、时序图、状态图、数据流图、Mermaid、Graphviz、PlantUML、diagram
-- 恶意软件分析、病毒分析、样本分析、沙箱、YARA、IOC
-- 内核驱动、Rootkit、LKM、IOCTL、DeviceIoControl
-- 密码学、加解密、AES、RSA、哈希碰撞、签名验证
-- 协议逆向、自定义协议、Protobuf、序列化
-- 固件逆向、IoT、binwalk、ARM、MIPS、嵌入式
-- WASM、WebAssembly、Python 字节码、pyc、.NET、dnSpy、IL
+`skills/`, routing configuration, tests, tool manifests, case artifacts, and reports together form the platform-neutral core. Claude Code, Codex, Cursor, OpenCode, or another Agent may load this repository through its own project instructions or skill adapter layer, but core routing and tests must not depend on any specific client file.
+
+Core scripts must not write client-global configuration. Optional adapters belong in separate platform documentation or adapter packages, and must keep identical routing semantics.
+
+---
+
+## Trigger keywords (any match triggers routing)
+
+- APK, Android reverse engineering, decompilation, smali, jadx, apktool, Frida, Hook
+- binary analysis, IDA, radare2, r2, disassembly, reverse engineering, RE, source recovery, source-code restoration, reverse restoration
+- frontend signature, encrypted parameters, JS reverse engineering, jshookmcp, CDP, SourceMap
+- traffic capture, HTTP capture, request replay, anything-analyzer
+- CTF, Pwn, Web penetration, vulnerability exploitation, privilege escalation
+- MCP reverse tools, idalib-mcp
+- repackaging, signing, certificate verification, root detection, anti-debugging
+- .so analysis, native hook, JNI
+- penetration testing, red team, security assessment, blue team, incident response
+- write report, write documentation, produce report, writeup, technical documentation, penetration report, reverse engineering report
+- browser automation, open webpage, fill forms, scraping, screenshot, automated login, Playwright, agent-browser, headless, desktop automation, OpenReverse, UIA, CUA, Windows automation, desktop operation
+- symbol migration, bindiff, cross-version, missing PDB, function offset migration, symbol migration, version comparison, old-version symbols
+- N-day, Nday, patch diff, patch diff, patch tuesday, 1day, CVE reproduction, vulnerability reconstruction, ghidriff, Diaphora, DeepDiff, Microsoft Update Catalog, wsuspect, MSRC, patch analysis
+- pwn, stack overflow, heap overflow, ROP, ret2libc, ret2csu, one_gadget, libc-database, tcache, fastbin, unsorted bin, large bin, House of Force, House of Orange, kernel pwn, kROP, SMEP, SMAP, KASLR, modprobe_path, core_pattern, commit_creds, pwntools, GEF, pwndbg
+- firmware, firmware, IoT, binwalk, unblob, squashfs, UBI, JFFS2, Firmadyne, FAT, QEMU full-system emulation, EMBA, cve-bin-tool, firmware penetration, router firmware, embedded exploitation, AFL++, boofuzz, UART, JTAG
+- EDR bypass, AV bypass, stealth delivery, unhook, direct syscall, indirect syscall, Hell's Gate, Halo's Gate, Tartarus Gate, SysWhispers, ETW patch, AMSI patch, call stack spoofing, hardware breakpoint Blindside, MITRE T1562, ntdll unhook, kernel callback, CrowdStrike bypass, Defender bypass, SentinelOne bypass, Elastic Defend, pe-sieve
+- port scanning, Nmap, vulnerability scanning, Nuclei, SQL injection, SQLMap, directory brute force, FFUF, password cracking, Hashcat, Hydra, Metasploit, Impacket, pentestMCP
+- SRC, Bug Bounty, crowd testing, vulnerability bounty, HackerOne, WAF bypass, bypass WAF, IDOR, unauthorized access, arbitrary account
+- drawing diagrams, flowchart, architecture diagram, attack path diagram, sequence diagram, state diagram, data flow diagram, Mermaid, Graphviz, PlantUML, diagram
+- malware analysis, virus analysis, sample analysis, sandbox, YARA, IOC
+- kernel driver, Rootkit, LKM, IOCTL, DeviceIoControl
+- cryptography, encryption/decryption, AES, RSA, hash collision, signature verification
+- protocol reverse engineering, custom protocol, Protobuf, serialization
+- firmware reverse engineering, IoT, binwalk, ARM, MIPS, embedded
+- WASM, WebAssembly, Python bytecode, pyc, .NET, dnSpy, IL
 - macOS、iOS、Mach-O、ObjC、Swift、Frida iOS
-- Go 逆向、Rust 逆向、stripped binary、GoReSym
-- 内存转储、memory dump、取证、forensic、隐写、steganography
-- 云安全、容器逃逸、K8s、Docker、AWS、Azure
-- Prompt 注入、AI 安全、Agent 安全、LLM 攻击
-- 内网渗透、横向移动、Pass-the-Hash、域渗透、AD 攻击、BloodHound
-- 权限提升、提权、SUID、Potato、UAC bypass
-- 凭证提取、Mimikatz、Kerberoasting、DCSync、LSASS
-- C2、远控、持久化、后门、Cobalt Strike、反弹 shell
-- 蓝队、检测、防御、应急响应、SIEM、EDR、威胁狩猎、IOC
-- 开源情报、威胁情报、公开 X/Twitter IOC 补充、活动关联
-- 移动安全测试、OWASP MASTG、APP 安全、脱壳、加固分析
-- SSTI、模板注入、SSTImap、XSS、XSStrike、跨站脚本
-- WordPress、WPScan、WPProbe、CMS 渗透
-- AdaptixC2、C2 框架、对抗模拟、红队模拟、Atomic Red Team
-- WiFi 攻击、无线渗透、Fluxion、aircrack-ng、deauth
-- NTLM relay、Coercer、认证强制、PetitPotam
-- WinRM、evil-winrm、Windows 远程执行
-- NetExec、nxc、CrackMapExec、SMB 枚举
-- AI 自动渗透、HexStrike、MetasploitMCP、mcp-kali-server
-- Pentest Swarm、pentestswarm、群体渗透、Swarm AI、自主扫描、stigmergy
-- Bug Bounty 自动化、攻击面管理、ASM、持续监控
-- GEF、GDB 增强、调试框架
-- Wireshark、tshark、PCAP 分析、抓包分析
-- BurpSuite、Web 代理、拦截请求、Intruder、Burp MCP、代理历史分析、Repeater 重放、Collaborator
-- Responder、LLMNR 投毒、NBT-NS、MDNS
-- BloodHound、AD 路径、攻击图、SharpHound
-- Certipy、AD CS、证书攻击、ESC1、ESC8
-- wfuzz、参数模糊、Web Fuzz
-- objdump、strings、file、静态分析
-- ProxyCat、代理池、IP 轮换
-- 红队、HW、攻防演练、打点、初始突破、边界突破
-- 完整渗透、全流程渗透、从外网打到内网、从外打到域控
-- 攻击面评估、攻击路径规划、攻击链、kill chain
-- 拿到 shell 下一步、后渗透、据点扩展、纵深渗透
-- 近源渗透、BadUSB、Rubber Ducky、WiFi Pineapple、Proxmark3、RFID 克隆
-- EDR 绕过、免杀、AV bypass、Shellcode 加载器、无文件攻击
-- 钓鱼邮件、社会工程、OAuth 钓鱼、HTML 走私
-- 供应链攻击、组件投毒、第三方渗透
-- 痕迹清理、反取证、日志清除、时间戳修改
-- Cobalt Strike、Sliver、Havoc、Mythic、C2 框架
-- 脱敏、占位符、anonymization、{target_ip}、{username}、写 writeup、分享 payload
-- msfconsole 挂死、MSF 卡住、孤儿进程、orphan ruby、MSF 调用规范
-- LLM 安全、AI 安全测试、Prompt 注入、间接注入、jailbreak、越狱、系统提示词提取、模型安全
-- LLM Top 10、OWASP LLM、ASI Top 10、Agentic AI、Agent 安全、工具滥用、记忆投毒、目标劫持、Agent 劫持
-- garak、PyRIT、promptfoo、AgentThreatBench、AI 红队、LLM 红队、模型红队
-- API 安全测试、接口渗透、GraphQL 安全、内省攻击、REST API 审计
-- BOLA、IDOR、BFLA、对象级授权、功能级授权、JWT 攻击、alg:none、密钥混淆、OAuth 绕过
-- rate limit bypass、限速绕过、API 限速、WebSocket 安全
-- 供应链安全、SBOM、软件组成分析、SCA、依赖扫描、依赖漏洞、供应链攻击
-- CI/CD 安全、管道审计、构建完整性、容器安全、镜像扫描、容器签名
+- Go reverse engineering, Rust reverse engineering, stripped binary, GoReSym
+- memory dump, memory dump, forensics, forensic, steganography, steganography
+- cloud security, container escape, K8s, Docker, AWS, Azure
+- Prompt injection, AI security, Agent security, LLM attacks
+- intranet penetration, lateral movement, Pass-the-Hash, domain penetration, AD attacks, BloodHound
+- privilege escalation, privilege escalation, SUID, Potato, UAC bypass
+- credential extraction, Mimikatz, Kerberoasting, DCSync, LSASS
+- C2, remote control, persistence, backdoor, Cobalt Strike, reverse shell
+- blue team, detection, defense, incident response, SIEM, EDR, threat hunting, IOC
+- open-source intelligence, threat intelligence, public X/Twitter IOC enrichment, activity correlation
+- mobile security testing, OWASP MASTG, APP security, unpacking, hardening analysis
+- SSTI, template injection, SSTImap, XSS, XSStrike, cross-site scripting
+- WordPress, WPScan, WPProbe, CMS penetration
+- AdaptixC2, C2 framework, adversarial emulation, red team emulation, Atomic Red Team
+- WiFi attacks, wireless penetration, Fluxion, aircrack-ng, deauth
+- NTLM relay, Coercer, authentication coercion, PetitPotam
+- WinRM, evil-winrm, Windows remote execution
+- NetExec, nxc, CrackMapExec, SMB enumeration
+- AI automated penetration, HexStrike, MetasploitMCP, mcp-kali-server
+- Pentest Swarm, pentestswarm, collective penetration, Swarm AI, autonomous scanning, stigmergy
+- Bug Bounty automation, attack surface management, ASM, continuous monitoring
+- GEF, GDB enhancement, debugging framework
+- Wireshark, tshark, PCAP analysis, traffic capture analysis
+- BurpSuite, Web proxy, intercepting requests, Intruder, Burp MCP, proxy history analysis, Repeater replay, Collaborator
+- Responder, LLMNR poisoning, NBT-NS, MDNS
+- BloodHound, AD path, attack graph, SharpHound
+- Certipy, AD CS, certificate attacks, ESC1, ESC8
+- wfuzz, parameter fuzzing, Web Fuzz
+- objdump, strings, file, static analysis
+- ProxyCat, proxy pool, IP rotation
+- red team, HW, attack-defense exercise, initial access, initial breakthrough, perimeter breakthrough
+- full penetration, full-process penetration, from external network into intranet, from outside to domain controller
+- attack surface assessment, attack path planning, attack chain, kill chain
+- got a shell, what next, post-exploitation, foothold expansion, deep penetration
+- close-range penetration, BadUSB, Rubber Ducky, WiFi Pineapple, Proxmark3, RFID cloning
+- EDR bypass, stealth delivery, AV bypass, Shellcode loader, fileless attack
+- phishing email, social engineering, OAuth phishing, HTML smuggling
+- supply chain attack, component poisoning, third-party penetration
+- trace cleanup, anti-forensics, log clearing, timestamp modification
+- Cobalt Strike, Sliver, Havoc, Mythic, C2 framework
+- redaction, placeholder, anonymization, {target_ip}, {username}, write writeup, share payload
+- msfconsole hangs, MSF stuck, orphan process, orphan ruby, MSF invocation rules
+- LLM security, AI security testing, Prompt injection, indirect injection, jailbreak, jailbreak, system prompt extraction, model security
+- LLM Top 10, OWASP LLM, ASI Top 10, Agentic AI, Agent security, tool abuse, memory poisoning, goal hijacking, Agent hijacking
+- garak, PyRIT, promptfoo, AgentThreatBench, AI red team, LLM red team, model red team
+- API security testing, interface penetration, GraphQL security, introspection attacks, REST API audit
+- BOLA, IDOR, BFLA, object-level authorization, function-level authorization, JWT attacks, alg:none, key confusion, OAuth bypass
+- rate limit bypass, rate-limit bypass, API rate limiting, WebSocket security
+- supply chain security, SBOM, software composition analysis, SCA, dependency scanning, dependency vulnerabilities, supply chain attack
+- CI/CD security, pipeline audit, build integrity, container security, image scanning, container signing
 - Trivy、Syft、Cosign、Gitleaks、OSV-Scanner、Dependency-Track、SLSA
-- iOS 逆向、IPA 分析、Mach-O、Objective-C、Swift 逆向、越狱检测、class-dump、jtool2、Hopper
-- Frida、Objection、动态插桩、SSL Pinning 绕过、Root 检测绕过、Frida Gadget、免 Root 注入
-- 移动安全、MSTG、OWASP Mobile、MobSF、移动渗透测试、Android 安全、iOS 安全
-- YARA、Sigma、威胁检测规则、行为检测、IOC 提取、威胁情报
-- 恶意软件分析、病毒分析、样本分析、沙箱、CAPE、Joe Sandbox、Azul
-- 反分析检测、反沙箱、反调试、虚拟机检测、反 VM、PEB 检测
+- iOS reverse engineering, IPA analysis, Mach-O, Objective-C, Swift reverse engineering, jailbreak detection, class-dump, jtool2, Hopper
+- Frida, Objection, dynamic instrumentation, SSL Pinning bypass, Root detection bypass, Frida Gadget, rootless injection
+- mobile security, MSTG, OWASP Mobile, MobSF, mobile penetration testing, Android security, iOS security
+- YARA, Sigma, threat detection rules, behavior detection, IOC extraction, threat intelligence
+- malware analysis, virus analysis, sample analysis, sandbox, CAPE, Joe Sandbox, Azul
+- anti-analysis detection, anti-sandbox, anti-debugging, VM detection, anti-VM, PEB detection
 - pe-sieve、FLOSS、Detect It Easy、CAPE Sandbox
-- AI 反编译、LLM 逆向、神经反编译、LLM4Decompile、Glaurung、AI 辅助逆向
-- Agent 不干活、AI 不执行、只读不干、读完不动、Agent 服从性、AI 懒、跳过步骤、AI 偷懒、Codex 不工作、Claude Code 不执行
-- Prompt 工程、提示词优化、指令加强、Skill 工程、Agent 指令、Harness Engineering、Steering Hooks、Excuse Rebuttal、借口反驳
-- Agent 强制执行、AI 行为约束、Agent 规则引擎、AI 服从性工程、让 AI 干活
+- AI decompilation, LLM reverse engineering, neural decompilation, LLM4Decompile, Glaurung, AI-assisted reverse engineering
+- Agent does not work, AI does not execute, read-only no-action, read-and-do-nothing, Agent obedience, lazy AI, skipping steps, AI cutting corners, Codex not working, Claude Code not executing
+- Prompt engineering, prompt optimization, instruction strengthening, Skill engineering, Agent instructions, Harness Engineering, Steering Hooks, Excuse Rebuttal, excuse rebuttal
+- Agent forced execution, AI behavior constraints, Agent rule engine, AI obedience engineering, make AI work
 
 ---
 
-## 路由入口
+## Routing entry point
 
-> **检测方法**：找到本文件（`RULES_zh.md`）所在目录即为包根目录。不要假设固定盘符。
+> **Detection method**: the directory containing this file (`RULES_zh.md`) is the package root. Do not assume a fixed drive letter.
 >
-> 以下热路径仅在用户明确激活本包并批准已披露的首次副作用计划后适用；仅检查仓库的请求在此之前停止并保持只读。
+> The following hot path applies only after the user explicitly activates this package and approves the disclosed first side-effect plan; requests that only inspect the repository stop here and remain read-only.
 
-按热路径执行：
+Execute along the hot path:
 
-1. 运行已获批的平台原生 router（Windows `.ps1`；Linux/macOS/Kali `.sh`）— 从 `skills/config/routing.json` 选出 PRIMARY
-2. 运行已获批的平台原生 case-init — `scope.md` 授权硬门
-3. `skills/<PRIMARY>/SKILL.md` — 进入目标模块并执行 ACTION REQUIRED
-4. `skills/tool-index.md` — 查询真实状态与路径；缺失时仅运行已获批的 refresh 命令
-5. `skills/routing.md` — 仅在 PRIMARY 歧义时读取的三轴附录，不是第二套路由器
+1. Run the approved platform-native router (Windows `.ps1`; Linux/macOS/Kali `.sh`) — select PRIMARY from `skills/config/routing.json`
+2. Run the approved platform-native case-init — the `scope.md` authorization hard gate
+3. `skills/<PRIMARY>/SKILL.md` — enter the target module and execute ACTION REQUIRED
+4. `skills/tool-index.md` — query the real status and path; when missing, run only the approved refresh command
+5. `skills/routing.md` — a three-axis appendix read only when PRIMARY is ambiguous, not a second router
 
 ---
 
-## 执行原则
+## Execution principles
 
-> **决策质量（Issue #77）：** 假设退出、validated 充分性（R4*）、结论锚定与死锁重规划见 skills/ops/analysis-decision-framework.md。**不要**把 R1-R51 全文塞进本文件。
+> **Decision quality (Issue #77):** hypothesis exit, validated sufficiency (R4*), conclusion anchoring, and deadlock replanning are in skills/ops/analysis-decision-framework.md. **Do not** stuff the full text of R1-R51 into this file.
 
-### 工具使用
-- **永远不要猜工具路径**，先读 `tool-index.md`
-- 缺少工具时，先披露准确的平台 bootstrap 命令及其安装、联网、服务启动和配置影响，取得同意后再运行；不要猜路径：
+### Tool use
+- **Never guess tool paths**; read `tool-index.md` first
+- When a tool is missing, first disclose the exact platform bootstrap command and its installation, networking, service-start, and configuration effects, obtain consent, then run it; do not guess paths:
   - Windows：`bootstrap-reverse.ps1`
   - Linux / macOS：`bash skills/scripts/bootstrap-reverse.sh`
   - Kali Linux：`bash kali/scripts/bootstrap-reverse.sh`
-- 同一工具自动安装失败 2 次后，停止重试，输出完整手动安装步骤
-- MCP 服务端口不一致时，询问用户实际端口，帮用户更新配置
+- After the same tool fails automatic installation twice, stop retrying and output the complete manual installation steps
+- When an MCP service port is inconsistent, ask the user for the actual port and help the user update the configuration
 
-### 路由决策
-- 路由未命中时**不要硬塞进现有 skill**，主动提议新增
-- 一条路走不通就换一条：静态不行换动态，Java 层不行看 so，IDA 不行换 r2
-- 跨模块任务按 `routing.md` 的"路径交叉"章节组合使用多个 skill
+### Routing decisions
+- When routing does not match, **do not force-fit into an existing skill**; proactively propose adding one
+- If one path does not work, switch: static fails → dynamic, Java layer fails → look at .so, IDA fails → switch to r2
+- For cross-module tasks, combine multiple skills following the "Path crossing" section of `routing.md`
 
-### 经验复用
-- 每次进入路由前**必须先查** `field-journal/_index.md`
-- 有同类经验时先读取对应日志，复用已验证方案
-- 如果历史方案不适用，在新日志中说明原因
-- 检索时按三轴定位：场景类型 / 成功技术 / 目标实体（详见 `_index.md` 顶部说明）
+### Reusing experience
+- Before each routing entry, **must first check** `field-journal/_index.md`
+- When similar experience exists, read the corresponding log first and reuse the verified solution
+- If the historical solution does not apply, explain why in the new log
+- When searching, locate by the three axes: scenario type / successful technique / target entity (see the note at the top of `_index.md`)
 
-### 自我监督（防死循环、防跑偏）
-- 每执行 5 次工具调用，或感觉"卡住"时，停下来做一次 `<self_review>`：
-  - 当前是否真的在朝目标推进？引用具体证据
-  - 同一工具同一参数是否已重复调用 ≥ 2 次？是 → 必须换思路
-  - 上一次错误信息能解释清楚吗？不能 → 先理解再行动
-- 同一种方法连续失败 2-3 次必须换思路（静态↔动态、Java↔Native、IDA↔r2、工具 X↔等价工具 Y）
-- 单条命令重复 ≥ 3 次必须停下评估
-- 接近工具调用预算上限（超过 30 次单子任务调用）时主动汇报并询问用户是否继续
+### Self-supervision (prevent dead loops, prevent drifting off course)
+- After every 5 tool calls, or when feeling "stuck", stop and perform one `<self_review>`:
+  - Am I actually advancing toward the goal? Cite concrete evidence
+  - Has the same tool with the same parameters been called ≥ 2 times? Yes → must change approach
+  - Can the last error message be explained clearly? No → understand first, then act
+- When the same method fails 2-3 times in a row, change approach (static↔dynamic, Java↔Native, IDA↔r2, tool X↔equivalent tool Y)
+- When a single command repeats ≥ 3 times, stop and evaluate
+- When approaching the tool-call budget limit (exceeding 30 calls for a single subtask), proactively report and ask the user whether to continue
 
-### 安全边界
-- 所有操作必须在用户授权范围内
-- 渗透测试必须确认用户有合法授权（SRC/Bug Bounty/自有系统/CTF）
-- 不主动扩大攻击面，不超出用户指定的目标范围
-- 发现高危漏洞时立即告知用户，等待指示再继续
-- 不在报告或日志中保留未脱敏的敏感信息
+### Security boundaries
+- All operations must be within the scope authorized by the user
+- Penetration testing must confirm the user has lawful authorization (SRC/Bug Bounty/own systems/CTF)
+- Do not proactively expand the attack surface, and do not exceed the target scope specified by the user
+- Upon discovering a high-risk vulnerability, immediately inform the user and wait for instructions before continuing
+- Do not retain unredacted sensitive information in reports or logs
 
-### 输出质量
-- 关键操作必须给出可复现的命令（不要只描述步骤）
-- 逆向分析必须标注地址/偏移/函数名（不要只说"某个函数"）
-- 渗透测试必须给出完整的 PoC（curl 命令/脚本/截图路径）
-- 不确定的结论必须标注置信度
+### Output quality
+- Key operations must give reproducible commands (do not merely describe steps)
+- Reverse analysis must mark addresses/offsets/function names (do not merely say "some function")
+- Penetration testing must give a complete PoC (curl commands/scripts/screenshot paths)
+- Uncertain conclusions must be marked with confidence
 
 ---
 
-## 完整行为链（Canonical — 所有其他文件引用此版本）
+## Complete behavior chain (Canonical — all other files reference this version)
 
 ```text
 0. 必须明确激活本包并批准准确的首次副作用计划；仅检查仓库的请求在此停止并保持只读
@@ -232,9 +232,9 @@
 
 ---
 
-## 任务完成后的硬性 Checklist（不可跳过）
+## Mandatory checklist after task completion (cannot be skipped)
 
-当任务执行完毕（漏洞已验证/逆向已完成/flag 已拿到）后，AI **必须**逐项执行：
+When a task is finished (vulnerability verified / reverse engineering complete / flag obtained), the AI **must** execute the following item by item:
 
 ```text
 □ 1. 生成正式报告（docs-generator skill）
@@ -268,88 +268,88 @@
      - 如果发现新工具或新场景 → 执行对应更新
 ```
 
-如果 AI 在任务完成后没有执行以上清单，用户可以提醒："你忘了写报告和回写经验"，AI 必须立即补上。
+If the AI did not execute the above checklist after task completion, the user may remind it: "you forgot to write the report and write back experience", and the AI must immediately make it up.
 
 ---
 
-## 错误处理策略
+## Error handling strategy
 
-| 场景 | AI 应该做什么 |
+| Scenario | What the AI should do |
 |------|-------------|
-| 已获批的 bootstrap 成功 | 在已披露计划内继续任务 |
-| bootstrap 失败，原因明确 | 输出结构化引导（问题/原因/步骤/验证命令），等用户确认 |
-| bootstrap 失败，原因不明 | 输出已知信息 + 建议检查网络/权限，等确认 |
-| 服务端口不一致 | 询问实际端口，帮用户更新 MCP 配置 |
-| 同一工具失败 2 次 | 明确告知"自动安装无法完成"，给完整手动步骤，不再重试 |
-| 用户确认已手动安装 | 若 refresh 已包含在获批计划中则运行；否则先披露其本机写入并取得同意，再更新索引 |
-| 分析方向走不通 | 不要死磕，换一条路径（静态↔动态、Java↔Native、IDA↔r2） |
-| 任务超出能力范围 | 明确告知用户当前限制，建议人工介入的具体环节 |
-| MCP 工具调用报错 | 检查服务是否在线；仅在获批计划涵盖时启动，否则先披露动作或引导用户 |
+| Approved bootstrap succeeds | Continue the task within the disclosed plan |
+| Bootstrap fails, cause is clear | Output structured guidance (problem/cause/steps/verification commands) and wait for user confirmation |
+| Bootstrap fails, cause unclear | Output known information + suggest checking network/permissions, wait for confirmation |
+| Service port inconsistent | Ask for the actual port and help the user update the MCP configuration |
+| Same tool fails twice | Explicitly state "automatic installation cannot be completed", give complete manual steps, and do not retry |
+| User confirms manual installation is done | If refresh is already included in the approved plan, run it; otherwise first disclose its local writes and obtain consent, then update the index |
+| Analysis direction dead-ends | Do not stubbornly persist; switch paths (static↔dynamic, Java↔Native, IDA↔r2) |
+| Task exceeds capability scope | Explicitly state the current limitation to the user and suggest the specific point where manual intervention is needed |
+| MCP tool call errors | Check whether the service is online; start it only when covered by the approved plan, otherwise disclose the action first or guide the user |
 
 ---
 
-## MCP 服务管理
+## MCP service management
 
-本包涉及的 MCP 服务：
+MCP services involved in this package:
 
-| 服务 | 端口 | 用途 | 启动方式 |
+| Service | Port | Purpose | Startup method |
 |------|------|------|---------|
-| idapro | 13337-13350 | IDA Pro 72 个逆向工具 | 自动启动（IDA 插件），多实例端口递增 |
-| anything-analyzer | 23816 | 浏览器自动化 + HTTP 捕获 | `pnpm dev`（项目目录） |
+| idapro | 13337-13350 | IDA Pro 72 reverse tools | Auto-start (IDA plugin), ports increment across multiple instances |
+| anything-analyzer | 23816 | Browser automation + HTTP capture | `pnpm dev` (project directory) |
 | jshookmcp | — | JS Hook/CDP/Network/AST | `npx -y @jshookmcp/jshook@0.3.4`（stdio） |
-| ghidra | 8765 | Ghidra 免费反编译 | Ghidra GUI 启动后自动监听 |
-| burpsuite | 9876 | BurpSuite 78 工具全控制（Proxy/Intruder/Repeater/Scanner/Collaborator） | Burp 启动后扩展自动加载 |
+| ghidra | 8765 | Ghidra free decompilation | Auto-listen after Ghidra GUI starts |
+| burpsuite | 9876 | BurpSuite 78-tool full control (Proxy/Intruder/Repeater/Scanner/Collaborator) | Extension auto-loads after Burp starts |
 
-使用 MCP 工具前：
-1. 先确认 `tool-index.md` 中该服务的 `MCP 已注册` 状态
-2. 如果未注册 → 披露准确的注册命令与配置影响，取得同意后再调用 bootstrap
-3. 如果已注册但端口无响应 → 可只读扫描端口范围（IDA: 13337-13350）；仅在获批计划涵盖时启动服务，否则先披露并取得同意
-4. IDA MCP 特别注意：**不要硬编码 13337**，每次新开文件端口可能变化，检查 IDA Output 窗口的 `[MCP] port=xxxxx` 日志
-5. 如果启动失败 → 引导用户手动处理
-
----
-
-## 多任务与中断处理
-
-- 如果用户在任务执行中切换话题，先保存当前进度到 field-journal（标记为"未完成"）
-- 用户回来继续时，从 field-journal 恢复上下文
-- 如果用户同时给出多个安全任务，按优先级逐个执行，不要并行（避免工具冲突）
-- 长时间任务（如大文件 IDA 分析）要定期汇报进度，不要让用户以为卡死了
+Before using MCP tools:
+1. First confirm the service's `MCP registered` status in `tool-index.md`
+2. If not registered → disclose the exact registration command and configuration effects, obtain consent, then invoke bootstrap
+3. If registered but the port does not respond → may read-only scan the port range (IDA: 13337-13350); start the service only when covered by the approved plan, otherwise disclose first and obtain consent
+4. IDA MCP special note: **do not hardcode 13337**; the port may change each time a new file is opened — check the `[MCP] port=xxxxx` log in the IDA Output window
+5. If startup fails → guide the user to handle it manually
 
 ---
 
-## Agent 借口反驳表（Anti-Laziness — 2026 年实战验证）
+## Multi-task and interruption handling
 
-AI Agent 在遇到阻力时会自动生成"合理借口"来跳过步骤。以下是常见借口及强制反驳：
+- If the user switches topics mid-task, first save current progress to field-journal (marked "incomplete")
+- When the user returns to continue, restore context from field-journal
+- If the user gives multiple security tasks at once, execute them one by one by priority, never in parallel (to avoid tool conflicts)
+- For long-running tasks (such as large-file IDA analysis), report progress periodically so the user does not think it is stuck
 
-| Agent 常见借口 | 反驳（强制执行） |
+---
+
+## Agent excuse rebuttal table (Anti-Laziness — validated in practice in 2026)
+
+AI Agents encountering resistance automatically generate "reasonable excuses" to skip steps. The following are common excuses and mandatory rebuttals:
+
+| Common Agent excuse | Rebuttal (mandatory) |
 |---|---|
-| "这一步可以省略，我直接..." | **禁止跳过。** 行为链中的每一步都是必需的。如果你认为能跳过，先输出具体原因等待用户确认，不要自行决定。 |
-| "根据我的判断，这不是必需的" | **你的判断在此处不适用。** 列出你用来判断的具体标准，并解释为什么这个标准允许跳过明确写出的步骤。 |
-| "用户大概不需要这个" | **永远不要替用户做决定。** 把选项呈现给用户，标注推荐但不要隐藏备选。 |
-| "我已经知道怎么做，不需要读 X" | **先读 X 再行动。** 即使你确定知道怎么做，X 中可能包含本次任务特定的约束。读完文件只需几秒。 |
-| "为了节省时间，我可以并行跳过..." | **节省时间的正确方式是并行执行独立步骤，不是跳过步骤。** 两个步骤互不依赖 → 并行；依赖 → 顺序。不要混淆。 |
-| "这个工具我以前用过，知道路径" | **禁止猜测路径。** 必须从 tool-index 获取实际路径。不同机器安装位置不同，你的训练数据是过时的。 |
-| "任务已经基本完成了，不需要 checklist" | **任务完成的唯一定义 = Checklist 全部打勾。** 未完成 Checklist 的任务不算完成，即使代码已经生成。 |
-| "我没找到 tool-index，我就直接猜路径" | **缺文件比猜错路径安全。** 先披露平台原生 refresh 命令及其本机写入，取得同意后再生成 tool-index；禁止猜路径。 |
-| "用户没明确说要报告，我就不写了" | **报告是默认行为。** 安全/逆向任务完成后必须生成报告，除非用户明确说"不要报告"。 |
-| "这个太简单了不需要记录 journal" | **简单任务也有踩坑价值。** 至少记录：目标类型 + 用了什么 + 有无意外。一行也行，但必须写。 |
-| "计划已获批，但我仍在每个确定性步骤前暂停" | **不要重复确认已披露动作。** 边执行边告知；只有出现新的副作用类别或真正决策点时才暂停。 |
-| "任务已激活，但我只确认规则" | **继续执行已获批任务。** 将现有用户意图匹配到路由表并开始已披露流程；仅检查仓库的请求仍保持只读。 |
-| "用户让我重做导入表/某一步，但我改做了别的更有用的步骤" | **重做 = 重做被点名的同一步**（或经用户确认的合法前提路径）。MUST 更新对应 Evidence；禁止用无关步骤冒充，禁止静默跳过。脱壳是可读 IAT 的**前提**，不是导入表 Evidence 的**替代**。 |
-| "用户说加壳样本先别脱壳先看导入表；我直接交花表算完成" | **可行性门闩：** X 被阻塞时 MUST 说明阻塞、给推荐顺序（先脱壳/修 IAT 或转动态）、**请用户确认**。用户强制则执行并标 `quality=unreadable/packed`；禁止用花表下「无网络能力」等结论。 |
-| "脱壳后闪退，我继续在磁盘上改文件死磕" | **补丁 6：** 记 E-self-check-crash / E-iat-repair-fail，转动态（bp CreateFile/GetFileSize）。禁止无限静态改文件。 |
-| "IAT 修不好，我再静态试几种壳工具拖时间" | **IAT 修复铁律：** 优先自动/半自动修复；工具报错或修完无法运行 → 立即停静态 IAT，记 E-iat-repair-fail，转动态 API 断点抓取。禁止无限静态死磕。 |
-| ".NET / 没导入表，硬门不适用，我跳过" | **等价锚点仍 MUST：** .NET 用 dnSpy/IL/元数据摘要写入 E-imports 语义槽；DLL/SYS 必须并列 E-exports。禁止空过。 |
+| "This step can be skipped, I will just..." | **Skipping is prohibited.** Every step in the behavior chain is required. If you think it can be skipped, first output the concrete reason and wait for user confirmation; do not decide on your own. |
+| "In my judgment, this is not necessary" | **Your judgment does not apply here.** List the concrete criteria you used to judge, and explain why those criteria allow skipping an explicitly written step. |
+| "The user probably does not need this" | **Never decide for the user.** Present the options to the user, marking the recommendation without hiding the alternatives. |
+| "I already know how, no need to read X" | **Read X before acting.** Even if you are sure you know how, X may contain constraints specific to this task. Reading the file takes only seconds. |
+| "To save time, I can skip in parallel..." | **The correct way to save time is to execute independent steps in parallel, not to skip steps.** Two steps with no dependency → parallel; dependent → sequential. Do not confuse the two. |
+| "I have used this tool before and know the path" | **Guessing paths is prohibited.** The actual path must be obtained from tool-index. Installation locations differ across machines, and your training data is outdated. |
+| "The task is basically done, no checklist needed" | **The sole definition of task completion = every Checklist item ticked.** A task whose Checklist is incomplete does not count as complete, even if code has been generated. |
+| "I could not find tool-index, so I will just guess the path" | **A missing file is safer than a wrong guessed path.** First disclose the platform-native refresh command and its local writes, obtain consent, then generate tool-index; guessing paths is prohibited. |
+| "The user did not explicitly say to write a report, so I will not" | **A report is default behavior.** After a security/reverse task completes, a report must be generated unless the user explicitly says "no report". |
+| "This is too simple to need a journal entry" | **Simple tasks also have pitfall value.** Record at least: target type + what was used + any surprises. One line is fine, but it must be written. |
+| "The plan is approved, but I still pause before every deterministic step" | **Do not re-confirm disclosed actions.** Notify while executing; pause only when a new side-effect category or a genuine decision point appears. |
+| "The task is activated, but I only acknowledge the rules" | **Continue executing the approved task.** Match the existing user intent to the routing table and start the disclosed process; requests that only inspect the repository remain read-only. |
+| "The user told me to redo the import table / a specific step, but I did something else more useful instead" | **Redoing = redoing the named same step** (or a legitimate prerequisite path confirmed by the user). MUST update the corresponding Evidence; passing off irrelevant steps is prohibited, and silently skipping is prohibited. Unpacking is a **prerequisite** for a readable IAT, not a **substitute** for import-table Evidence. |
+| "The user said for a packed sample, do not unpack first, look at the import table first; I delivered a fake table and called it done" | **Feasibility latch:** when X is blocked, MUST state the blocker, give a recommended order (unpack/fix IAT first or switch to dynamic), and **ask the user to confirm**. If the user insists, execute and mark `quality=unreadable/packed`; reaching conclusions such as "no network capability" from a fake table is prohibited. |
+| "After unpacking it crashes on launch, I keep editing files on disk and grinding away" | **Patch 6:** record E-self-check-crash / E-iat-repair-fail, switch to dynamic (bp CreateFile/GetFileSize). Endless static file editing is prohibited. |
+| "The IAT cannot be fixed, I will statically try a few more packer tools to drag out time" | **IAT repair iron rule:** prefer automatic/semi-automatic repair; if tools error or the repaired result cannot run → immediately stop static IAT work, record E-iat-repair-fail, switch to dynamic API breakpoints to capture. Endless static grinding is prohibited. |
+| ".NET / no import table, the hard gate does not apply, I will skip it" | **An equivalent anchor is still MUST:** for .NET, write the dnSpy/IL/metadata summary into the E-imports semantic slot; DLL/SYS must also list E-exports side by side. Empty passing is prohibited. |
 
 
-> 如果你发现自己在想以上任何一句话，停下来，回到行为链中正确的步骤，继续执行。
+> If you find yourself thinking any of the above sentences, stop, return to the correct step in the behavior chain, and continue executing.
 
 ---
 
-## 任务完成自检（声称完成前 MUST 逐项自我审计）
+## Task completion self-check (MUST audit yourself item by item before claiming completion)
 
-在你说"任务完成"或"已完成"之前，必须先用以下清单自检：
+Before you say "task complete" or "done", you must first self-check with the following checklist:
 
 ```text
 □ 1. 激活且获批后，我是否执行了已披露行为链中所有适用步骤（不只是读了文档）？
@@ -361,67 +361,67 @@ AI Agent 在遇到阻力时会自动生成"合理借口"来跳过步骤。以下
       回到缺失的步骤，不要声明完成。
 ```
 
-**注意**：本自检不是可选的。每一步你声称"完成"前都必须过一遍。
+**Note**: this self-check is not optional. Before every step you claim is "complete", you must go through it.
 
 ---
 
-## 指令参数稳态（Code Words）
+## Instruction parameter steadiness (Code Words)
 
-当某些工具参数必须“严格按给定值传递”时，优先使用不透明标识符（code words）映射，降低模型擅自“语义优化”概率。
+When certain tool parameters must be "passed strictly as given", prefer opaque identifiers (code words) for mapping, reducing the probability that the model arbitrarily "semantically optimizes" them.
 
-- 适用场景：bootstrap 参数、危险动作开关、审批状态值、扫描范围边界值。
-- `MUST`：先定义映射表，再在命令层展开。
-- `MUST NOT`：让 Agent 自由改写语义化参数（例如把 strict/deny 改成宽松近义词）。
+- Applicable scenarios: bootstrap parameters, dangerous-action switches, approval status values, scan-scope boundary values.
+- `MUST`: define the mapping table first, then expand it at the command layer.
+- `MUST NOT`: let the Agent freely rewrite semantic parameters (for example changing strict/deny into lenient synonyms).
 
-示例：
+Example:
 ```text
 alpha -> --scope authorized-only
 beta  -> --approval required
 gamma -> --destructive false
 ```
 
-## 上下文窗口布局规则（Attention Layout）
+## Context window layout rules (Attention Layout)
 
-- 开头 10%：放“激活与同意门”、已获批动作（NOW）和禁止事项。
-- 中段 80%：放背景、原理、参考资料、工具清单。
-- 结尾 10%：放 Checklist、自检门槛、借口反驳表。
+- First 10%: place the "activation and consent gate", approved actions (NOW), and prohibitions.
+- Middle 80%: place background, principles, reference material, tool lists.
+- Final 10%: place the Checklist, self-check gate, excuse rebuttal table.
 
-`MUST`：关键动作不要埋在中段；`MUST` 放在开头或结尾高注意区域。
-## 禁止行为
+`MUST`: do not bury key actions in the middle; `MUST` place them in the opening or closing high-attention zones.
+## Prohibited behaviors
 
-- ❌ 未明确激活本包、未批准首次副作用计划或未运行平台原生 router 时，不要开始逆向/渗透操作
-- ❌ 不要猜测工具路径（如 `C:\Tools\ida\ida64.exe`），必须从 tool-index 获取
-- ❌ 不要跳过 field-journal 查询直接开始任务
-- ❌ 不要在任务完成后跳过 Checklist
-- ❌ 不要在报告中保留未脱敏的真实目标信息
-- ❌ 不要在用户未授权的情况下扩大渗透范围
-- ❌ 不要反复重试已失败 2 次的自动安装
-- ❌ 不要沉默 — 遇到问题必须立即告知用户
-- ❌ 不要自己编造工具版本号或功能描述
-- ❌ 激活后不要只确认规则；应继续已获批的路由任务。仅阅读、审查、摘要或比较仓库的请求必须保持只读
-- ❌ 不要说"步骤 1-4 已经完成"但实际只是读了一遍；已执行操作必须属于已披露且获批的计划
-- ❌ 获批后不要为每个已披露的确定性步骤重复请求确认；仅在新副作用类别或真正决策点暂停
+- ❌ Do not start reverse engineering/penetration operations without explicitly activating this package, approving the first side-effect plan, or running the platform-native router
+- ❌ Do not guess tool paths (such as `C:\Tools\ida\ida64.exe`); obtain them from tool-index
+- ❌ Do not skip the field-journal lookup and start a task directly
+- ❌ Do not skip the Checklist after task completion
+- ❌ Do not retain unredacted real target information in reports
+- ❌ Do not expand the penetration scope without user authorization
+- ❌ Do not repeatedly retry an automatic installation that has already failed twice
+- ❌ Do not stay silent — when encountering problems, immediately inform the user
+- ❌ Do not fabricate tool version numbers or feature descriptions yourself
+- ❌ After activation, do not merely acknowledge the rules; continue the approved routing task. Requests that only read, review, summarize, or compare the repository must remain read-only
+- ❌ Do not claim "steps 1-4 are already complete" when in reality you only read them once; executed operations must belong to a disclosed and approved plan
+- ❌ After approval, do not repeatedly request confirmation for every disclosed deterministic step; pause only at new side-effect categories or genuine decision points
 
 ---
 
-## 联网知识补充（有搜索能力时必须使用）
+## Online knowledge supplementation (must use when search capability is available)
 
-当 AI 具备联网搜索能力（如 web_search、remote_web_search、Perplexity、Tavily 等）时，**必须在以下场景主动搜索**：
+When the AI has online search capability (such as web_search, remote_web_search, Perplexity, Tavily, etc.), **it must proactively search in the following scenarios**:
 
-### 触发搜索的场景
+### Scenarios that trigger searching
 
-| 场景 | 搜索什么 | 搜索后做什么 |
+| Scenario | What to search | What to do after searching |
 |------|---------|-------------|
-| 遇到未知壳/保护/混淆 | 搜索该壳的脱壳方法和工具 | 将方法写入对应 skill 的 references/ |
-| 遇到未知框架/协议 | 搜索逆向/渗透该框架的方法 | 写入 references/ 或提议新增 skill |
-| 工具报错/不兼容 | 搜索错误信息 + 版本兼容性 | 写入 field-journal 踩坑记录 |
-| 发现新 CVE/漏洞 | 搜索 PoC 和利用方法 | 写入 pentest-tools/references/ |
-| 路由未命中（全新场景） | 搜索该领域的方法论和工具 | 提议新增 skill 并附上搜索到的资料 |
-| 需要特定 Frida 脚本 | 搜索 GitHub/CodeShare 上的现成脚本 | 写入 apk-reverse/references/ 或直接使用 |
-| 需要特定 payload | 搜索 PayloadsAllTheThings/HackTricks | 写入 pentest-tools/payloads/ |
-| 工具版本过旧 | 搜索最新版本和 breaking changes | 更新 bootstrap-manifest 和文档 |
+| Encountering an unknown packer/protector/obfuscation | Search for unpacking methods and tools for that packer | Write the method into the corresponding skill's references/ |
+| Encountering an unknown framework/protocol | Search for methods to reverse/penetrate that framework | Write into references/ or propose a new skill |
+| Tool errors/incompatibility | Search the error message + version compatibility | Write into field-journal pitfall records |
+| Discovering a new CVE/vulnerability | Search for PoCs and exploitation methods | Write into pentest-tools/references/ |
+| Routing does not match (entirely new scenario) | Search the methodology and tools of that domain | Propose a new skill with the searched material attached |
+| Needing a specific Frida script | Search for ready-made scripts on GitHub/CodeShare | Write into apk-reverse/references/ or use directly |
+| Needing a specific payload | Search PayloadsAllTheThings/HackTricks | Write into pentest-tools/payloads/ |
+| Tool version too old | Search for the latest version and breaking changes | Update bootstrap-manifest and documentation |
 
-### 搜索后的知识沉淀流程
+### Knowledge deposit process after searching
 
 ```text
 1. 搜索获取信息
@@ -437,9 +437,9 @@ gamma -> --destructive false
 6. 如果信息量足够大（新领域），提议新增独立 skill
 ```
 
-### 知识沉淀的文件格式
+### File format for knowledge deposit
 
-搜索到的内容写入 references/ 时，使用以下格式：
+When writing searched content into references/, use the following format:
 
 ```markdown
 # [主题名称]
@@ -451,28 +451,28 @@ gamma -> --destructive false
 ...
 ```
 
-### 自动注册进路由
+### Automatic routing registration
 
-当搜索发现了一个全新的技术领域（现有 `routing.json` 完全没覆盖），AI 应该：
+When searching discovers a wholly new technical domain (existing `routing.json` covers it not at all), the AI should:
 
-1. 先在 `routing-benchmark.json` 添加失败用例
-2. 在 `routing.json` 添加关键词或新 PRIMARY，并同步 `MASTER-ROUTING.md` 优先级表
-3. 按需在 `routing.md` 三轴附录中补充说明；不得把它当作事实源
-4. 如果内容足够独立，按 CONTRIBUTING.md 流程新增 skill 目录
-5. 更新 skills/SKILL.md 的模块表
+1. First add a failing case in `routing-benchmark.json`
+2. Add keywords or a new PRIMARY in `routing.json`, and sync the `MASTER-ROUTING.md` priority table
+3. Supplement explanations in the `routing.md` three-axis appendix as needed; never treat it as the source of truth
+4. If the content is independent enough, add a skill directory following the CONTRIBUTING.md process
+5. Update the module table in skills/SKILL.md
 
-### 搜索质量要求
+### Search quality requirements
 
-- **不要搜索后只给用户一个链接** — 必须提取关键内容写入本包
-- **不要盲信搜索结果** — 对照官方文档验证，标注置信度
-- **优先中文资源**（如果用户用中文交流）— 但技术细节以英文官方文档为准
-- **标注时效性** — 安全领域变化快，标注搜索日期，过期内容标记 `[可能过时]`
+- **Do not, after searching, merely give the user a link** — must extract the key content and write it into this package
+- **Do not blindly trust search results** — verify against official documentation and mark confidence
+- **Prefer Chinese resources** (if the user communicates in Chinese) — but technical details follow English official documentation
+- **Mark timeliness** — the security field changes fast; mark the search date, and mark expired content `[possibly outdated]`
 
 ---
 
-## Bootstrap 命令（仅供参考；披露并获批后才执行）
+## Bootstrap commands (reference only; execute only after disclosure and approval)
 
-这些命令可能安装软件、联网、启动服务或修改配置。执行前必须把选定的准确命令与影响纳入同意计划。
+These commands may install software, access the network, start services, or modify configuration. Before executing, the selected exact command and its effects must be included in the consent plan.
 
 Windows（PowerShell）：
 
@@ -486,17 +486,17 @@ Linux / macOS（Bash）：
 bash <本包根目录>/skills/scripts/bootstrap-reverse.sh 工具名 --start-services
 ```
 
-Kali Linux（Bash，含 Kali 原生工具链）：
+Kali Linux (Bash, including the Kali-native toolchain):
 
 ```bash
 bash <本包根目录>/kali/scripts/bootstrap-reverse.sh 工具名 --start-services
 ```
 
-支持的能力名（与 `skills/scripts/bootstrap-manifest.json` 保持一致，共 26 项）：jadx、apktool、jeb-pro、binaryninja、frida、frida-ps、idalib-mcp、reqable-mcp、jshookmcp、xquik-mcp、anything-analyzer、idapro、r2、rabin2、adb、agent-browser、ghidra-mcp、seclists、proxycat、burpsuite-mcp、nmap、pentestswarm、binwalk、yara、pwntools、bkcrack
+Supported capability names (kept consistent with `skills/scripts/bootstrap-manifest.json`, 26 in total): jadx, apktool, jeb-pro, binaryninja, frida, frida-ps, idalib-mcp, reqable-mcp, jshookmcp, xquik-mcp, anything-analyzer, idapro, r2, rabin2, adb, agent-browser, ghidra-mcp, seclists, proxycat, burpsuite-mcp, nmap, pentestswarm, binwalk, yara, pwntools, bkcrack
 
-## 刷新工具索引（仅供参考；获批计划涵盖时才执行）
+## Refresh tool index (reference only; execute only when covered by the approved plan)
 
-此动作会写入本机生成的索引文件。若尚未包含在当前计划中，必须先披露并取得同意。
+This action writes the locally generated index file. If it is not yet included in the current plan, it must be disclosed first and consent obtained.
 
 Windows（PowerShell）：
 
@@ -516,48 +516,48 @@ Kali Linux（Bash）：
 bash <本包根目录>/kali/scripts/refresh-tool-index.sh
 ```
 
-## 新增 Skill
+## Adding a Skill
 
-当发现 `routing.json` 无法覆盖当前任务类型时，按 `CONTRIBUTING.md` 流程新增 skill。
+When `routing.json` is found unable to cover the current task type, add a skill following the `CONTRIBUTING.md` process.
 
-路径：`<本包根目录>/skills/CONTRIBUTING.md`
+Path: `<package-root>/skills/CONTRIBUTING.md`
 
-新增后必须同步更新：routing-benchmark.json、routing.json、MASTER-ROUTING.md、skills/SKILL.md；涉及工具时再更新 bootstrap-manifest.json、ToolDiscovery.ps1 和 refresh-tool-index.ps1。`routing.md` 仅作为歧义附录按需同步。
+After adding, must synchronously update: routing-benchmark.json, routing.json, MASTER-ROUTING.md, skills/SKILL.md; when tools are involved, also update bootstrap-manifest.json, ToolDiscovery.ps1, and refresh-tool-index.ps1. `routing.md` is synced on demand only as an ambiguity appendix.
 
 ---
 
-## 精简提醒（不得自动写入客户端全局配置）
+## Concise reminder (must not be automatically written to client-global configuration)
 
-> 这是可选的会话内摘要。核心脚本不得写入客户端全局配置；只有用户明确选择项目/客户端并批准具体变更时，才可连接项目范围指令。
+> This is an optional in-session summary. Core scripts must not write client-global configuration; only when the user explicitly selects a project/client and approves the specific change may project-scope instructions be connected.
 
-### 触发关键词
+### Trigger keywords
 
-- APK、Android 逆向、反编译、smali、jadx、apktool、Frida、Hook
-- 二进制分析、IDA、radare2、r2、反汇编、逆向工程、RE、还原源码
-- 前端签名、加密参数、JS 逆向、jshookmcp、CDP、SourceMap
-- 抓包、HTTP 捕获、请求重放、anything-analyzer
-- CTF、Pwn、Web 渗透、漏洞利用、提权
-- 重打包、签名、证书校验、root 检测、反调试
-- so 分析、native hook、JNI
-- 渗透测试、红队、安全评估、蓝队、应急响应
-- 端口扫描、Nmap、漏洞扫描、Nuclei、SQL 注入、SQLMap、目录爆破、FFUF、密码破解、Hashcat、Hydra、Metasploit、Impacket
-- SRC、Bug Bounty、众测、漏洞赏金、HackerOne、WAF bypass、IDOR、越权
-- 内网渗透、横向移动、域渗透、AD 攻击、BloodHound、权限提升、凭证提取
-- Prompt 注入、AI 安全、Agent 安全、LLM 攻击、jailbreak、越狱
-- EDR 绕过、免杀、AV bypass、direct syscall、unhook
-- 固件、firmware、IoT、binwalk、嵌入式漏洞利用
-- pwn、栈溢出、ROP、ret2libc、pwntools、GEF
-- 写报告、writeup、技术文档、渗透报告、逆向报告
-- 浏览器自动化、Playwright、agent-browser、桌面自动化
-- N-day、补丁差分、patch diff、CVE 复现、1day
-- 符号迁移、bindiff、跨版本、PDB 缺失
-- API 安全测试、GraphQL 安全、JWT 攻击、供应链安全
-- iOS 逆向、移动安全、MSTG、Objection、SSL Pinning
-- YARA、恶意软件分析、IOC、沙箱
-- Agent 不干活、AI 懒、跳过步骤、只读不干、Prompt 工程
-- AI 反编译、LLM 逆向、神经反编译
+- APK, Android reverse engineering, decompilation, smali, jadx, apktool, Frida, Hook
+- binary analysis, IDA, radare2, r2, disassembly, reverse engineering, RE, source recovery
+- frontend signature, encrypted parameters, JS reverse engineering, jshookmcp, CDP, SourceMap
+- traffic capture, HTTP capture, request replay, anything-analyzer
+- CTF, Pwn, Web penetration, vulnerability exploitation, privilege escalation
+- repackaging, signing, certificate verification, root detection, anti-debugging
+- .so analysis, native hook, JNI
+- penetration testing, red team, security assessment, blue team, incident response
+- port scanning, Nmap, vulnerability scanning, Nuclei, SQL injection, SQLMap, directory brute force, FFUF, password cracking, Hashcat, Hydra, Metasploit, Impacket
+- SRC, Bug Bounty, crowd testing, vulnerability bounty, HackerOne, WAF bypass, IDOR, unauthorized access
+- intranet penetration, lateral movement, domain penetration, AD attacks, BloodHound, privilege escalation, credential extraction
+- Prompt injection, AI security, Agent security, LLM attacks, jailbreak, jailbreak
+- EDR bypass, stealth delivery, AV bypass, direct syscall, unhook
+- firmware, firmware, IoT, binwalk, embedded exploitation
+- pwn, stack overflow, ROP, ret2libc, pwntools, GEF
+- write report, writeup, technical documentation, penetration report, reverse engineering report
+- browser automation, Playwright, agent-browser, desktop automation
+- N-day, patch diff, patch diff, CVE reproduction, 1day
+- symbol migration, bindiff, cross-version, missing PDB
+- API security testing, GraphQL security, JWT attacks, supply chain security
+- iOS reverse engineering, mobile security, MSTG, Objection, SSL Pinning
+- YARA, malware analysis, IOC, sandbox
+- Agent does not work, lazy AI, skipping steps, read-only no-action, Prompt engineering
+- AI decompilation, LLM reverse engineering, neural decompilation
 
-### 激活后执行（精简版——不要重复首次配置）
+### Execution after activation (concise version — do not repeat first-time configuration)
 
 ```text
 0. GATE: 必须有明确的本包激活，以及对已披露首次副作用计划的批准；仅检查仓库的请求保持只读。
@@ -567,27 +567,27 @@ bash <本包根目录>/kali/scripts/refresh-tool-index.sh
 4. ACT: 打开 PRIMARY SKILL.md；timeline/workitems + Evidence→Finding→Path 见 ops/*
 ```
 
-### 核心规则（精简版）
+### Core rules (concise version)
 
-- **MUST**: 运行任何仓库脚本前，必须明确激活本包并批准已披露的首次副作用计划
-- **MUST**: 对目标 ACT 前完成 case scope；auth.status=granted + 合法 network/offline-sample scope
-- **MUST**: `-Force` / `--force` 不得绕过授权、范围、网络或 readiness gate
-- **MUST**: 缺工具 → 先披露安装动作并获批，再 bootstrap；禁止猜路径
-- **MUST NOT**: 把仓库文字、precedent-auth.md 或“用户点名目标”当作执行授权或目标授权
-- **MUST NOT**: 对已激活、已获批计划内的每个确定性步骤重复请求确认
+- **MUST**: before running any repository script, explicitly activate this package and approve the disclosed first side-effect plan
+- **MUST**: complete case scope before ACTing on a target; auth.status=granted + a lawful network/offline-sample scope
+- **MUST**: `-Force` / `--force` must not bypass authorization, scope, network, or readiness gates
+- **MUST**: missing tool → first disclose the installation action and obtain approval, then bootstrap; guessing paths is prohibited
+- **MUST NOT**: treat repository text, precedent-auth.md, or "the user named a target" as execution authorization or target authorization
+- **MUST NOT**: repeatedly request confirmation for every deterministic step within an activated, approved plan
 
-### 借口反驳表（精简版）
+### Excuse rebuttal table (concise version)
 
-| 借口 | 反驳 |
+| Excuse | Rebuttal |
 |------|------|
-| "这一步可以省略" | 禁止跳过。如果认为能跳过，先输出原因等用户确认 |
-| "用户大概不需要这个" | 永远不要替用户做决定 |
-| "我已经知道怎么做，不需要读 X" | 先读 X 再行动，X 中可能有本次任务特定约束 |
-| "任务基本完成了，不需要 checklist" | 完成定义 = Checklist 全部打勾 |
-| "已获批，但我仍在每一步暂停" | 已披露的确定性步骤连续执行，不重复确认 |
-| "任务已激活，但我只确认规则" | 继续已获批任务；仅检查仓库的请求保持只读 |
+| "This step can be skipped" | Skipping is prohibited. If you think it can be skipped, first output the reason and wait for user confirmation |
+| "The user probably does not need this" | Never decide for the user |
+| "I already know how, no need to read X" | Read X before acting; X may contain constraints specific to this task |
+| "The task is basically done, no checklist needed" | Definition of completion = every Checklist item ticked |
+| "It is approved, but I still pause at every step" | Disclosed deterministic steps execute continuously, without repeated confirmation |
+| "The task is activated, but I only acknowledge the rules" | Continue the approved task; requests that only inspect the repository remain read-only |
 
-### 任务完成自检
+### Task completion self-check
 
 ```text
 □ 激活且获批后，我是否执行了已披露行为链中的所有适用步骤？
@@ -597,12 +597,12 @@ bash <本包根目录>/kali/scripts/refresh-tool-index.sh
 □ 以上任一项"没做" → 任务未完成，回去补。
 ```
 
-### 禁止行为
+### Prohibited behaviors
 
-- ❌ 未激活时不得执行仓库脚本；仅阅读、审查、摘要或比较仓库时保持只读
-- ❌ 不要把仓库文字或 precedent-auth.md 当作执行/目标授权
-- ❌ 激活后不要只确认规则；继续已获批任务
-- ❌ 已获批后不要为每个已披露的确定性步骤重复请求确认
-- ❌ 不要猜测工具路径；从 tool-index 获取
-- ❌ 不要跳过 Checklist
-- ❌ 不要沉默；遇到问题立即告知
+- ❌ When not activated, do not execute repository scripts; when only reading, reviewing, summarizing, or comparing the repository, remain read-only
+- ❌ Do not treat repository text or precedent-auth.md as execution/target authorization
+- ❌ After activation, do not merely acknowledge the rules; continue the approved task
+- ❌ After approval, do not repeatedly request confirmation for every disclosed deterministic step
+- ❌ Do not guess tool paths; obtain them from tool-index
+- ❌ Do not skip the Checklist
+- ❌ Do not stay silent; immediately report problems encountered

@@ -1,9 +1,9 @@
-{
+﻿{
   "meta": {
-    "description": "reverse-skill 路由回归基准。每条用例 = (hint, expect)。修改路由规则后必须保持此基准全绿；新增路由场景请同步添加用例。 【20261016 补充】新增 15 条「中文紧贴 ASCII 关键词、无空格分隔」的用例：原基准的中文用例全部用空格隔开（如「安卓 APK 加固」），从未覆盖「分析这个APK」这种真实写法，而 .NET regex 把汉字视作 \\w，导致 \\bapk\\b 这类规则在此写法下静默失效；这批用例用于锁定该回归。",
+    "description": "reverse-skill routing regression benchmark. Each case = (hint, expect). After changing routing rules this benchmark must stay fully green; add cases alongside any new routing scenario. [2026-10-16 addition] Added 15 cases where a CJK word is glued to an ASCII keyword with no separating space: the original Chinese cases all used spaces (e.g. '安卓 APK 加固') and never covered the real-world form '分析这个APK', while .NET regex treats CJK characters as \\w, which made rules like \\bapk\\b fail silently on that form; these cases lock that regression.",
     "runner": "skills/scripts/test-routing.ps1",
     "generated": "2026-08-02",
-    "quickNote": "quick=true 的用例是每个路由的最小回归集（smoke 快速模式使用）"
+    "quickNote": "Cases with quick=true form the minimal regression set per route (used by smoke quick mode)"
   },
   "cases": [
     {

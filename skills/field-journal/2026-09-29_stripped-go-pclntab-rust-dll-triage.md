@@ -1,66 +1,66 @@
-# 2026-09-29 剥离符号的 Go EXE + rustc 原生 DLL 静态分诊
+# 2026-09-29 Static triage of a symbol-stripped Go EXE + rustc native DLL
 
-## 场景分类
-二进制分析（Go / Rust 逆向，语言运行时识别 + 符号/元数据恢复）
+## Scenario category
+Binary analysis (Go / Rust reverse, language-runtime identification + symbol/metadata recovery)
 
-## 目标概述
-对一个剥离符号的 Go 应用 EXE 与其 rustc 编译的原生授权运行时 DLL 做纯静态分诊：
-恢复 Go 函数名表、识别原生 DLL 身份与导出、导出关键反编译，不触碰加密程序语义。
+## Target overview
+Pure static triage of a symbol-stripped Go application EXE and the rustc-compiled native licensing runtime DLL it ships:
+recover the Go function-name table, identify the native DLL and its exports, export key decompilations, and do not touch the encrypted program semantics.
 
-## Scope 摘要（脱敏）
-- auth_basis: own_system（owner 自有的本地样本）
+## Scope summary (sanitized)
+- auth_basis: own_system (owner's own local samples)
 - network_profile: offline
 - asset_types: [pe-exe, pe-dll]
 
-## 角色
+## Roles
 - lead_role: lead
 - specialists: []
 
-## 完整执行链路
+## Full execution chain
 
-1. 路由：`master-route.ps1 -Hint "... go rust binary ..."` → PRIMARY R33（go-rust-reverse），secondary R22（ghidra-reverse）。
-2. case-init（`offline-sample` preset）→ `auth.status=granted`，`network_profile=offline`，`ready_for_act=true`；case-guard OK。
-3. 样本哈希与类型确认；`rabin2` 索引路径失效（见踩坑），改用脚本解析 PE。
-4. `go version -m <exe>` → 工具链/模块/依赖/build flags/本地 replace 路径（`-trimpath -tags=release` 仍在）。
-5. `go tool nm <exe>` → `no symbols`；`go tool buildid <exe>` → 空（确认已剥离）。
-6. 字符串扫描恢复 `runtime.pclntab` 中的 Go 函数名（无需 GoReSym）。
-7. 字符串扫描原生 DLL → rustc 提交哈希 + 9 个 C ABI 导出。
-8. 脚本解析 PE 导出表 → 精确 RVA/VA；Ghidra 12.1.4 headless 自动分析 + 导出反编译。
+1. Routing: `master-route.ps1 -Hint "... go rust binary ..."` → PRIMARY R33 (go-rust-reverse), secondary R22 (ghidra-reverse).
+2. case-init (`offline-sample` preset) → `auth.status=granted`, `network_profile=offline`, `ready_for_act=true`; case-guard OK.
+3. Sample hashing and type confirmation; the `rabin2` index path is stale (see pitfalls), so switch to a script that parses PE.
+4. `go version -m <exe>` → toolchain/modules/deps/build flags/local replace paths (`-trimpath -tags=release` still present).
+5. `go tool nm <exe>` → `no symbols`; `go tool buildid <exe>` → empty (confirms stripping).
+6. String scan recovers the Go function names in `runtime.pclntab` (no GoReSym needed).
+7. String scan of the native DLL → rustc commit hash + 9 C ABI exports.
+8. Script parses the PE export table → exact RVA/VA; Ghidra 12.1.4 headless auto-analysis + export decompilation.
 
-## Evidence 链摘要（脱敏）
+## Evidence chain summary (sanitized)
 
-| E-id | severity | status | source_type | 可复用命令模式 | 关联 Finding |
+| E-id | severity | status | source_type | Reusable command pattern | Linked Finding |
 |------|----------|--------|-------------|----------------|--------------|
 | E-002 | info | validated | command | `go version -m <exe>` | F-001 |
 | E-003 | info | validated | command | `python3 scripts/extract_strings.py <exe> gofunc` | F-002 |
 | E-006 | info | validated | command | `analyzeHeadless ... -postScript ExportDecomp.java` | F-002 |
 
-## Finding / Path 摘要
-- top_finding: 剥离符号的 Go EXE 仍通过保留的 `runtime.pclntab` 完整暴露供应商保护面（函数名级），
-  与原生 rustc DLL 的清晰 C ABI 导出互补，可在无动态分析下重建授权调用路径。
+## Finding / Path summary
+- top_finding: the symbol-stripped Go EXE still fully exposes the vendor protection surface (at function-name granularity) through the retained `runtime.pclntab`,
+  complementary to the native rustc DLL's clean C ABI exports; the licensing call path can be reconstructed without dynamic analysis.
 - path_type: callflow
-- path_one_liner: `go version -m` → pclntab 函数名 → 原生 DLL 导出 → Ghidra 反编译导出函数。
+- path_one_liner: `go version -m` → pclntab function names → native DLL exports → Ghidra decompile the exported functions.
 
-## 踩坑记录
+## Pitfall log
 
-| 问题 | 原因 | 解决方案 | 耗时 |
+| Problem | Cause | Fix | Time spent |
 |------|------|---------|------|
-| `rabin2`/`r2` 找不到 | `tool-index.md` 路径存在但安装 `bin` 只剩 `r2sdb`，且不在 PATH | 改用脚本 `pe_exports.py` 解析 PE；不猜路径 | 小 |
-| Ghidra postScript 报 “class could not be found” | 实际是 `javac` 类型错误：`getExternalEntryPointIterator()` 返回 `AddressIterator` 而非 `SymbolIterator` | 读 headless 日志开头的真实编译错误；改类型 | 小 |
-| Ghidra 无系统 java | `JAVA_HOME` 未设置 | 指向 Ghidra 自带 JDK 目录 | 小 |
+| `rabin2`/`r2` not found | The path in `tool-index.md` exists but the install `bin` only has `r2sdb`, and it is not on PATH | Use the `pe_exports.py` script to parse PE; do not guess paths | small |
+| Ghidra postScript reports "class could not be found" | Actually a `javac` type error: `getExternalEntryPointIterator()` returns `AddressIterator`, not `SymbolIterator` | Read the real compile error at the top of the headless log; fix the type | small |
+| Ghidra has no system java | `JAVA_HOME` not set | Point it at Ghidra's bundled JDK directory | small |
 
-## 工具链发现
-- Go 自带工具链（`go version -m` / `go tool nm` / `go tool buildid`）即可完成 Go 元数据与“是否剥离”判定，GoReSym 非必需。
-- GoReSym 类结果（数千函数名）可由 pclntab 字符串扫描复现，适合无 GoReSym 环境。
-- Ghidra 12.1.4 headless 在 Windows 上稳定；Java postScript 是可靠批量反编译方式。
-- radare2 索引可能滞后，务必确认可执行文件真实存在。
+## Toolchain findings
+- The Go toolchain itself (`go version -m` / `go tool nm` / `go tool buildid`) suffices for Go metadata and "is it stripped" determination; GoReSym is not required.
+- GoReSym-class results (thousands of function names) can be reproduced by pclntab string scanning, suitable for environments without GoReSym.
+- Ghidra 12.1.4 headless is stable on Windows; Java postScript is a reliable way to batch-decompile.
+- The radare2 index may lag; always confirm the executable actually exists.
 
-## 关键代码/命令
+## Key code/commands
 
 ```
 go version -m <exe>
-go tool nm <exe>          # 期望 no symbols
-go tool buildid <exe>     # 期望空
+go tool nm <exe>          # expect no symbols
+go tool buildid <exe>     # expect empty
 python extract_strings.py <exe> gofunc
 python extract_strings.py <dll> rust
 python pe_exports.py <dll>
@@ -68,28 +68,28 @@ $env:JAVA_HOME="<ghidra>\jdk-21..."; $env:KOTIK_GHIDRA_OUT="<out>"
 analyzeHeadless.bat <projdir> Proj -import <dll> -scriptPath . -postScript ExportDecomp.java -deleteProject
 ```
 
-## 对本包的改进建议
-- `tool-index.md` 刷新应校验可执行性，而不是仅记录路径存在。
-- go-rust-reverse 增加“无 GoReSym 的 pclntab 分诊”小节与脚本（本次已贡献）。
-- 可在 skill 中提示 Ghidra postScript 的类型陷阱与日志定位方法。
+## Improvement suggestions for this package
+- `tool-index.md` refresh should verify executability, not merely record that a path exists.
+- go-rust-reverse should add a "pclntab triage without GoReSym" subsection and scripts (contributed this time).
+- The skill could hint at the Ghidra postScript type trap and how to locate it in logs.
 
-## 可复用的模式/脚本片段
-- `scripts/extract_strings.py`：Go pclntab 名字 / Rust 字符串过滤，纯 Python 无依赖。
-- `scripts/pe_exports.py`：无依赖 PE 段表 + 导出表解析（输出精确 RVA/VA）。
-- `references/ExportDecomp.java`：Ghidra headless 导出可执行入口 + panic 锚点反编译。
+## Reusable patterns/script snippets
+- `scripts/extract_strings.py`: Go pclntab names / Rust string filtering, pure Python with no dependencies.
+- `scripts/pe_exports.py`: dependency-free PE section table + export table parser (outputs exact RVA/VA).
+- `references/ExportDecomp.java`: Ghidra headless decompilation of exported entry points + panic anchors.
 
-## 进化动作
-- [ ] 更新了路由矩阵
-- [ ] 更新了 tool-index
-- [ ] 更新了 bootstrap-manifest
-- [x] 更新了子 skill 文档（go-rust-reverse SKILL.md）
-- [x] 新增了 pitfalls 记录（tool-index 滞后、Ghidra postScript 类型错误）
-- [ ] 无需更新
+## Evolution actions
+- [ ] Updated the routing matrix
+- [ ] Updated tool-index
+- [ ] Updated bootstrap-manifest
+- [x] Updated sub-skill docs (go-rust-reverse SKILL.md)
+- [x] Added pitfalls entries (tool-index lag, Ghidra postScript type error)
+- [ ] No update needed
 
-## 环境信息
+## Environment info
 - OS: Windows 10.0.26100
-- 工具版本: Go 1.27.0（目标），Ghidra 12.1.4 + JDK 21，Python 3.13
-- 目标平台/版本: windows/amd64（Go 应用 + rustc 原生 DLL）
+- Tool versions: Go 1.27.0 (target), Ghidra 12.1.4 + JDK 21, Python 3.13
+- Target platform/version: windows/amd64 (Go app + rustc native DLL)
 
-## 脱敏要求
-已脱敏：无真实域名/IP/token；样本为 owner 自有本地文件。
+## Sanitization requirements
+Sanitized: no real domains/IPs/tokens; the samples are owner-owned local files.

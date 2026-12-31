@@ -1,79 +1,79 @@
 ---
 name: cdp-tooling-timing-and-option-traps
-description: CDP 取证工具的六类静默失败：导航重置 Debugger 域、脚本数偏少不报警、选项在个别子命令漏接
+description: Six classes of silent failure in CDP forensics tooling: navigation resets the Debugger domain, too few scripts raises no alarm, options are missed on some subcommands
 metadata:
   type: project
 ---
 
-# CDP 取证工具的六类静默失败（一次端到端演练全部暴露）
+# Six classes of silent failure in CDP forensics tooling (all exposed in one end-to-end drill)
 
-**日期**: 2026-10-16
-**场景分类**: 其他（自研工具链的质量问题）
-**目标**: 本地 CDP 直连取证脚本（非外部目标）
+**Date**: 2026-10-16
+**Scenario category**: Other (quality problems in an in-house toolchain)
+**Target**: local CDP direct-connect forensics script (no external target)
 
-## 背景
+## Background
 
-对一台自研 CDP 工具做「端到端演练」——不是走个过场，而是拿真实站点跑一遍它承诺的能力。
-一次演练暴露 **6 个缺陷**，其中 **3 个属「静默失败」**：不报错、不崩溃，只是悄悄给出错误或不完整的结果。
+An "end-to-end drill" of an in-house CDP tool — not a formality, but running it against a real site for every capability it claims.
+One drill exposed **6 defects**, of which **3 are "silent failures"**: no error, no crash, just quietly wrong or incomplete results.
 
-## 六个缺陷
+## The six defects
 
-### 🔴 高危（静默失败）
+### 🔴 High severity (silent failures)
 
-**1. 脚本数偏少时不报警 → 得出错误结论**
-页面停在子路由（`/notifications`，一个 404 路由）时，SPA 只加载了 **10 个脚本**，而完整加载是 **42 个**。
-搜索照常返回「**0 处命中**」——看起来像"这个站点没有这东西"，实际是脚本根本没加载全。
-**修法**：收集到的 http(s) 脚本数偏低（<20）时明确告警，并提示"先回站点主页再搜"。
+**1. No alarm when the script count is too low → wrong conclusion**
+When the page sat on a sub-route (`/notifications`, a 404 route), the SPA loaded only **10 scripts**, whereas a full load is **42**.
+The search still returned "**0 hits**" — looking like "this site does not have it", when actually the scripts were never fully loaded.
+**Fix**: explicitly warn when the number of collected http(s) scripts is low (<20), and suggest "go back to the site home page before searching".
 
-**2. 整页导航会重置 Debugger 域 → 收到旧页面的数据**
-在导航**之前**就 `Debugger.enable` 并开始收集时，拿到的是**旧页面**的脚本；新页面的 `scriptParsed` 事件根本收不到。
-实测症状极具误导性：页面**已成功跳转**（`location` 正确、`readyState=complete`、DOM 正常），
-但脚本数仍是旧页面的 10 个，**且不报错**。
-**修法**：顺序必须是「先导航 → 等 `Page.loadEventFired` → 再 enable + 收集」，做成 `--navigate <URL>` 选项。
+**2. A full-page navigation resets the Debugger domain → you get the old page's data**
+When `Debugger.enable` and collection started **before** navigation, you get the **old page's** scripts; the new page's `scriptParsed` events are never received.
+The observed symptom is highly misleading: the page **did navigate successfully** (`location` correct, `readyState=complete`, DOM normal),
+yet the script count is still the old page's 10, **and no error is raised**.
+**Fix**: the order must be "navigate first → wait for `Page.loadEventFired` → then enable + collect", exposed as a `--navigate <URL>` option.
 
-### 🟡 中危
+### 🟡 Medium severity
 
-**3-4. 会话能力「逐条命令接线」→ 必然漏**
-`--then`（窗口内触发）只接在 4 个子命令上，漏了 `search_in_sources`；
-`--navigate` 只加在公共收集函数里，而 `list_scripts` 是独立实现、没走那条路。
-**症状**：选项被接受但**静默不生效**（参数传了、行为没变）。
-**修法（结构性）**：不要逐条命令接线，改到 `main` 流程里**统一前置处理** ——
-任何子命令（含以后新增的）都自动获得该能力。这一改同时消灭了 3、4 两类问题。
+**3-4. Session capability wired "command by command" → guaranteed to be missed**
+`--then` (in-window trigger) was only wired to 4 subcommands, missing `search_in_sources`;
+`--navigate` was only added in the shared collection function, while `list_scripts` is a separate implementation that does not go through that path.
+**Symptom**: the option is accepted but **silently has no effect** (parameter passed, behavior unchanged).
+**Fix (structural)**: do not wire command by command; move it to **unified preprocessing in the `main` flow** —
+any subcommand (including future ones) gets the capability automatically. This single change also eliminated problems 3 and 4.
 
-**5. 给 CLI 加带值选项时忘了登记 `VALUE_OPTS`**
-症状：日志里出现「先导航到 **true**」这种值 —— 选项退化成布尔，它的值被当成位置参数丢弃。
-**同一个坑在本项目已踩过三次**（`--host` / `--group` / `--navigate`）。
-**修法**：把「哪些选项带值」写成数据驱动的集合，并在集合上方写死注释「加选项时顺手加这里」。
+**5. Forgot to register a value-taking CLI option in `VALUE_OPTS`**
+Symptom: the log shows "navigate to **true**" — the option degraded to a boolean and its value was dropped as a positional argument.
+**The same pitfall has been hit three times in this project** (`--host` / `--group` / `--navigate`).
+**Fix**: write "which options take values" as a data-driven set, with a hard comment above it saying "add here when you add an option".
 
-### 🟢 低危（自己引入）
+### 🟢 Low severity (self-inflicted)
 
-**6. 调用了未定义的辅助函数**（`sleep` 在另一个文件里存在，但本文件里没有）。
+**6. Called an undefined helper function** (`sleep` exists in another file, but not in this one).
 
-## 可复用的模式
+## Reusable patterns
 
-**「静默失败」比崩溃危险得多**：崩溃会让人立刻停手查；
-静默失败会让人**基于错误结果继续往下做**，而且越是"看起来正常"的结论越容易被采信。
-**自检判据**：任何"收集类"操作都该有一个**数量合理性检查**（脚本数、条目数、字节数落在预期区间吗？偏离就告警）。
+**"Silent failure" is far more dangerous than a crash**: a crash makes you stop and investigate immediately;
+a silent failure lets you **keep going on a wrong result**, and the more "normal-looking" the conclusion, the more readily it is believed.
+**Self-check criterion**: any "collection-type" operation should have a **sanity check on quantity** (do the script count, entry count, and byte count fall in the expected range? warn on deviation).
 
-**「逐条命令接线」是设计缺陷，不是疏忽**：能力按命令逐个添加，必然随命令增长而漏。
-凡是"每个子命令都该有的横切能力"（日志、超时、导航、触发、鉴权），都应放在统一入口。
+**"Wiring command by command" is a design defect, not an oversight**: adding capabilities per command is guaranteed to miss some as commands grow.
+Any "cross-cutting capability every subcommand should have" (logging, timeouts, navigation, triggering, auth) belongs in a unified entry point.
 
-## 对本包的改进建议
+## Improvement suggestions for this package
 
-- 若包内任何工具做"收集 + 搜索"，建议在输出里**固定带上收集规模**（如 `在 N 个脚本里搜…`），
-  下游一眼能看出 N 是否离谱。
-- 演练（end-to-end drill）应作为工具交付的常规步骤：**只跑通是假象，拿真实数据跑一遍才暴露问题**。
+- If any tool in the package does "collect + search", the output should **always include the collection size** (e.g. `searching in N scripts…`),
+  so downstream can see at a glance whether N is absurd.
+- Drills (end-to-end) should be a routine step in tool delivery: **passing a smoke run is an illusion; only running against real data exposes problems**.
 
-## 进化动作
+## Evolution actions
 
-- [x] 新增了 pitfalls 记录
-- [ ] 更新了路由矩阵 / tool-index / bootstrap-manifest / 子 skill 文档
+- [x] Added pitfalls entries
+- [ ] Updated the routing matrix / tool-index / bootstrap-manifest / sub-skill docs
 
-## 环境信息
+## Environment info
 
-- OS: win32 x64 ｜ 工具版本: Chrome 155 / Node 26（原生 WebSocket）
-- 目标平台/版本: 现代 SPA（打包产物，无 source map）
+- OS: win32 x64 ｜ Tool versions: Chrome 155 / Node 26 (native WebSocket)
+- Target platform/version: modern SPA (bundled build, no source maps)
 
 ---
 
-<!-- [进化统计] 本次新增模式: 2（静默失败判据 / 横切能力统一接线） | 本次修复工具链问题: 6 -->
+<!-- [evolution stats] New patterns this time: 2 (silent-failure criterion / unified wiring of cross-cutting capabilities) | Toolchain issues fixed this time: 6 -->

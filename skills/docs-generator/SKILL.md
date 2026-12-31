@@ -3,87 +3,87 @@ name: docs-generator
 description: |
   Creates task-oriented technical documentation with progressive disclosure. Use when writing READMEs, API docs, architecture docs, or markdown documentation.
   Also use this skill at the END of any completed reverse engineering, penetration testing, CTF, or security analysis task to generate a formal report in the user's project directory.
-  Trigger keywords: 写报告, 写文档, 出报告, writeup, 技术文档, report, documentation.
+  Trigger keywords: write a report, write docs, produce a report, writeup, technical documentation, report, documentation.
 ---
 
 # Technical Documentation
 
-## ACTION REQUIRED（读完后立刻执行）
+## ACTION REQUIRED (execute immediately after reading)
 
-1. `NOW`：确认当前任务是否命中本 skill 的适用范围
-2. `NOW`：读取 `../tool-index.md`，校验工具可用性和实际路径
-3. `NEXT`：缺工具时调用 bootstrap，不要猜路径
-4. `ACT`：进入"工作流"第一步并执行，不要停在确认状态
+1. `NOW`: confirm whether the current task falls inside this skill's scope
+2. `NOW`: read `../tool-index.md` and verify tool availability and real paths
+3. `NEXT`: when a tool is missing, call bootstrap; never guess paths
+4. `ACT`: enter the first workflow step and execute it; do not stop at acknowledgment
 
 For writing style, tone, and voice guidance, use `Skill(ce:writer)` with **The Engineer** persona.
 
-## 安全/逆向任务文档输出
+## Security / reverse-engineering documentation output
 
-当逆向/渗透/CTF/安全分析任务完成后，本 skill 负责在**用户项目目录**生成正式技术文档。
+After a reverse-engineering / pentest / CTF / security analysis task completes, this skill produces the formal technical document in the **user's project directory**.
 
-### 触发时机
+### When it triggers
 
-1. 逆向任务完成，已产出核心结论（算法还原、签名破解、绕过方案等）
-2. 渗透测试完成，已发现并验证漏洞
-3. CTF 题目解出，已拿到 flag
-4. 用户明确要求"写一份报告/文档/writeup"
+1. A reverse-engineering task completed with core conclusions (algorithm recovery, signature cracking, bypass approach, and similar)
+2. A penetration test completed with discovered and verified vulnerabilities
+3. A CTF challenge solved with the flag in hand
+4. The user explicitly asks for "a report/document/writeup"
 
-### 模板选择
+### Template selection
 
-| 任务类型 | 使用模板 |
-|---------|---------|
-| APK/二进制/so 逆向 | `references/security-report-templates.md` → 逆向工程报告 |
-| 渗透测试/漏洞挖掘 | `references/security-report-templates.md` → 渗透测试报告 |
-| CTF 解题 | `references/security-report-templates.md` → CTF Writeup |
-| JS/Web 签名逆向 | `references/security-report-templates.md` → 签名逆向报告 |
-| 恶意软件 / APT / 病毒分析报告 | `references/security-report-templates.md` + **`references/vendor-report-rules.md`** |
-| 通用技术文档 | `references/templates.md` → README / API 文档 |
+| Task type | Template |
+|-----------|----------|
+| APK/binary/so reverse engineering | `references/security-report-templates.md` → reverse engineering report |
+| Penetration testing / vulnerability research | `references/security-report-templates.md` → penetration test report |
+| CTF solving | `references/security-report-templates.md` → CTF writeup |
+| JS/Web signature reverse engineering | `references/security-report-templates.md` → signature reverse report |
+| Malware / APT / virus analysis report | `references/security-report-templates.md` + **`references/vendor-report-rules.md`** |
+| General technical documentation | `references/templates.md` → README / API docs |
 
-### 厂商报告结构（Issue #65）
+### Vendor report structure (Issue #65)
 
-安全类正式报告 **MUST** 读取 `references/vendor-report-rules.md`（只取结构，不抄厂商原文）。仅在任务证据或用户明确要求时选择厂商 flavor；普通逆向和其他任务使用 `flavor = null`。
+A formal security report **MUST** read `references/vendor-report-rules.md` (structure only; never copy vendor prose). Pick a vendor flavor only when the task evidence or the user explicitly calls for it; ordinary reverse engineering and other tasks use `flavor = null`.
 
-| Flavor / Overlay | 何时用 | 主参考骨架 |
-|------------------|--------|------------|
-| `malware` | 明确恶意样本、木马、白加黑、钓鱼投毒 | 火绒式：概述→流程→样本分析→应急处置→IOC |
-| `apt` | APT/战役/团伙/多阶段感染链/行业定向 | 卡巴斯基 Securelist 式：摘要→感染链→调查叙事→Interesting findings→技术分析→检测缓解→IOC |
-| `flavor = null` | 普通 APK/ELF/PE/Mach-O 逆向、算法/固件分析、渗透 / CTF / JS 签名 | 原任务模板 + Base 通用元素；不套 malware/APT 专属章节 |
-| thin `vuln` | 用户明确要求漏洞/补丁/CVE 技术分析 | 概述→影响/复现→崩溃与补丁分析→防护建议（叠加在 null 上，非第 3 默认全文 flavor） |
+| Flavor / Overlay | When | Primary skeleton |
+|------------------|------|------------------|
+| `malware` | Clearly malicious samples, trojans, signed-binary abuse, phishing droppers | Vendor-style: overview → flow → sample analysis → response → IOCs |
+| `apt` | APT/campaign/group/multi-stage infection chain/sector targeting | Securelist-style: summary → infection chain → investigation narrative → interesting findings → technical analysis → detection and mitigation → IOCs |
+| `flavor = null` | Ordinary APK/ELF/PE/Mach-O reverse engineering, algorithm/firmware analysis, pentest / CTF / JS signature work | Original task template + Base common elements; no malware/APT-specific sections |
+| thin `vuln` | The user explicitly asks for vulnerability/patch/CVE technical analysis | Overview → impact/reproduction → crash and patch analysis → hardening advice (layered on null, not a third default full flavor) |
 
-原则：**模板在精不在多** —— 仅 2 个厂商全文 flavor；`vuln` 仅为可选 thin overlay，不另建第三套默认全文模板。
-与 §0 Evidence→Finding→Path **同时生效**；冲突时 Evidence 契约优先。
+Principle: **fewer, better templates** — only 2 vendor full flavors; `vuln` is an optional thin overlay, never a third default full template.
+Applies together with §0 Evidence→Finding→Path; on conflict the Evidence contract wins.
 
-### 输出规范
+### Output conventions
 
-- **输出位置**：用户当前项目目录（不是 skill 包目录）
-- **文件名格式**：`YYYY-MM-DD_[类型]-[目标简称]-report.md`
-- **如果项目有 `docs/` 目录**：优先放在 `docs/` 下
-- **编码**：UTF-8
-- **语言**：跟随用户对话语言（中文对话出中文报告，英文对话出英文报告）
+- **Location**: the user's current project directory (not the skill package directory)
+- **Filename**: `YYYY-MM-DD_[type]-[target-slug]-report.md`
+- **If the project has a `docs/` directory**: prefer placing it there
+- **Encoding**: UTF-8
+- **Language**: follow the conversation language (Chinese conversation → Chinese report, English conversation → English report)
 
-### 质量要求
+### Quality requirements
 
-- 所有代码块必须可直接运行或有明确上下文
-- 不要有 placeholder/TODO
-- 关键发现必须有证据支撑
-- 复现步骤必须让第三方能独立重现
-- 敏感信息（真实 token、密码、内部 URL）用占位符替代
-- **MUST** 包含 Evidence → Finding → Path 链（见 `../ops/evidence-finding-path.md` 与模板 §0）
-- **MUST** 读取 `references/vendor-report-rules.md`：选定 `malware` / `apt` 或 `flavor = null`（漏洞任务可叠加 thin `vuln`）；无 flavor 时只输出原任务模板和适用的 Base 元素，不强制 IOC/ATT&CK
-- **SHOULD** 引用 case `scope.md` / `timeline.md`（`../scripts/case-init.ps1`）
+- Every code block must run as-is or carry explicit context
+- No placeholders or TODOs
+- Every key finding must be backed by evidence
+- Reproduction steps must let a third party reproduce independently
+- Replace sensitive values (real tokens, passwords, internal URLs) with placeholders
+- **MUST** include the Evidence → Finding → Path chain (see `../ops/evidence-finding-path.md` and template §0)
+- **MUST** read `references/vendor-report-rules.md`: choose `malware` / `apt` or `flavor = null` (vulnerability tasks may layer a thin `vuln`); with no flavor, emit only the original task template and applicable Base elements — IOCs/ATT&CK are not mandatory
+- **SHOULD** reference the case `scope.md` / `timeline.md` (`../scripts/case-init.ps1`)
 
-### 图表集成
+### Diagram integration
 
-生成报告时，应在适当位置调用 `diagram-generator` skill 生成可视化图表：
+While producing the report, call the `diagram-generator` skill at appropriate points for visual diagrams:
 
-| 报告类型 | 建议图表 | 图表类型 |
-|---------|---------|---------|
-| 逆向工程报告 | 函数调用关系图、数据流图 | Mermaid flowchart / sequenceDiagram |
-| 渗透测试报告 | 攻击路径图、网络拓扑图 | Mermaid flowchart / Graphviz |
-| CTF Writeup | 解题思路流程图 | Mermaid flowchart |
-| JS 签名逆向报告 | 请求链路时序图、算法流程图 | Mermaid sequenceDiagram / flowchart |
+| Report type | Suggested diagrams | Diagram type |
+|-------------|--------------------|--------------|
+| Reverse engineering report | Function call graph, data-flow diagram | Mermaid flowchart / sequenceDiagram |
+| Penetration test report | Attack-path diagram, network topology | Mermaid flowchart / Graphviz |
+| CTF writeup | Solution flow diagram | Mermaid flowchart |
+| JS signature reverse report | Request-chain sequence diagram, algorithm flow | Mermaid sequenceDiagram / flowchart |
 
-图表以 Mermaid 代码块形式嵌入报告 markdown 中，确保可在 GitHub/GitLab 直接渲染。
+Embed diagrams as Mermaid code blocks in the report markdown so GitHub/GitLab renders them directly.
 
 ---
 
@@ -151,41 +151,39 @@ For README, API endpoint, and file organization templates, see [references/templ
 - `Skill(ce:writer)` - Writing style, tone, and voice (load The Engineer persona)
 - `Skill(ce:visualizing-with-mermaid)` - Architecture and flow diagrams
 
+---
+
+## On-demand bootstrap
+
+This skill depends on no external tool; it is pure text generation, so no bootstrap is needed.
+
+When diagrams must be rendered into the report, it calls the `diagram-generator/` skill.
 
 ---
 
-## 按需自举（On-Demand Bootstrap）
+## Routing context
 
-本 skill 不依赖外部工具，纯文本生成。无需 bootstrap。
+**Upstream entry**: every security/reverse-engineering skill calls this skill automatically when its task completes
+**Trigger**:
+- Automatic: executed as step 9 of the behavior chain after a task completes
+- Manual: the user says "write a report", "produce docs", or "writeup"
 
-如果需要渲染图表嵌入报告，会调用 `diagram-generator/` skill。
+**Peer modules**:
+- `apk-reverse/` — produce a reverse report after APK work
+- `ida-reverse/` — produce a reverse report after binary analysis
+- `radare2/` — produce a reverse report after CLI analysis
+- `js-reverse/` — produce a signature report after JS signature work
+- `reverse-engineering/` — produce a reverse report after general RE work
+- `field-journal/` — the report content also feeds the evolution journal
 
----
+**Security report templates**: `references/security-report-templates.md`
+**Vendor report rules**: `references/vendor-report-rules.md` (flavor: malware | apt | null; optional overlay: vuln)
+**General doc templates**: `references/templates.md`
 
-## 路由上下文
+## Task-completion self-check (MUST pass before claiming completion)
 
-**上游入口**: 所有安全/逆向 skill 在任务完成后自动调用本 skill
-**触发方式**:
-- 自动：任务完成后作为行为链第 9 步执行
-- 手动：用户说"写报告"、"出文档"、"writeup"
-
-**同级关联模块**:
-- `apk-reverse/` — APK 逆向完成后生成逆向报告
-- `ida-reverse/` — 二进制分析完成后生成逆向报告
-- `radare2/` — CLI 分析完成后生成逆向报告
-- `js-reverse/` — JS 签名逆向完成后生成签名报告
-- `reverse-engineering/` — 通用逆向完成后生成逆向报告
-- `field-journal/` — 报告内容同时作为进化日志的数据来源
-
-**安全报告模板**: `references/security-report-templates.md`
-**厂商报告规则**: `references/vendor-report-rules.md`（flavor: malware | apt | null；optional overlay: vuln）
-**通用文档模板**: `references/templates.md`
-
-
-## 任务完成自检（声称完成前 MUST 通过）
-
-- [ ] 我是否执行了工作流中的每一步（而不是只阅读）？
-- [ ] 我是否基于 `tool-index` 使用了真实工具路径？
-- [ ] 我是否产出了可复现证据（命令/脚本/截图/报告）？
-- [ ] 报告是否含 Evidence / Finding / Path（ops 契约）？
-- [ ] 是否完成并回写了 RULES 要求的 Checklist 项？
+- [ ] Did I execute every workflow step (rather than only reading them)?
+- [ ] Did I use real tool paths from `tool-index`?
+- [ ] Did I produce reproducible evidence (commands/scripts/screenshots/report)?
+- [ ] Does the report contain Evidence / Finding / Path (the ops contract)?
+- [ ] Did I complete and write back the checklist items RULES requires?

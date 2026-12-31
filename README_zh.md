@@ -5,10 +5,10 @@
 <h1 align="center">reverse-skill</h1>
 <h3 align="center">Reverse Engineering / Authorized Penetration Testing / Security Research Skill Router Pack</h3>
 
-<p align="center"><em style="font-family: 'KaiTi', 'STKaiti', 'SimSun', serif; font-size: 1.3em; color: #999;">破暗而行，逆水为舟</em></p>
+<p align="center"><em style="font-family: 'KaiTi', 'STKaiti', 'SimSun', serif; font-size: 1.3em; color: #999;">Moving through the dark, sailing against the stream</em></p>
 
 <p align="center">AI-powered routing + On-demand toolchain bootstrapping + Self-evolving knowledge base<br/>
-逆向/渗透/安全技能路由包 — AI 自动路由 · 按需自举工具链 · 自动进化经验库</p>
+Reverse engineering / penetration testing / security skills routing pack — AI automatic routing · on-demand toolchain bootstrapping · self-evolving experience base</p>
 
 <p align="center">
   <a href="https://github.com/zhaoxuya520/reverse-skill/releases"><img src="https://img.shields.io/badge/release-v1.0.1-blue" alt="release v1.0.1"></a>
@@ -26,33 +26,33 @@
 <br/>
 
 <p align="center">
-  <a href="#关于项目">关于</a> ·
-  <a href="#快速开始">快速开始</a> ·
-  <a href="#使用说明">使用说明</a> ·
-  <a href="https://reverse.apivix.com/docs/">教学文档</a> ·
-  <a href="skills/MASTER-ROUTING.md">快路径</a> ·
-  <a href="skills/routing.md">路由矩阵</a> ·
-  <a href="skills/ops/">作战契约</a> ·
-  <a href="README_AI.md">AI 引导</a> ·
-  <a href="#赞助">赞助</a> ·
-  <a href="#贡献">贡献</a>
+  <a href="#about">About</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="https://reverse.apivix.com/docs/">Tutorials</a> ·
+  <a href="skills/MASTER-ROUTING.md">Fast Path</a> ·
+  <a href="skills/routing.md">Routing Matrix</a> ·
+  <a href="skills/ops/">Ops Contracts</a> ·
+  <a href="README_AI.md">AI Bootstrap</a> ·
+  <a href="#sponsors">Sponsors</a> ·
+  <a href="#contributing">Contributing</a>
 </p>
 
 <p align="center">
   🌐 <a href="README.md">English</a> ·
-  <a href="https://reverse.apivix.com/">项目官网</a> ·
-  <a href="https://reverse.apivix.com/docs/">在线教学</a>
+  <a href="https://reverse.apivix.com/">Project Website</a> ·
+  <a href="https://reverse.apivix.com/docs/">Online Tutorials</a>
 </p>
 
 <br/>
 
-<a id="关于项目"></a>
+<a id="about"></a>
 
-## 关于项目
+## About the Project
 
-> **如果你是 AI Agent，直接跳转到 [README_AI.md](README_AI.md)，严格按照内容要求执行。**
+> **If you are an AI Agent, jump directly to [README_AI.md](README_AI.md) and follow its instructions strictly as written.**
 
-当 AI Agent（Claude Code、Codex、Cursor、OpenCode 或其他兼容客户端）遇到 APK、二进制、前端 JS 加密、CTF 或渗透测试任务时，这套系统能让它先路由到正确的方法论，再调用本机工具执行，而不是盲目猜命令。
+When an AI Agent (Claude Code, Codex, Cursor, OpenCode, or another compatible client) encounters an APK, binary, frontend JS encryption, CTF, or penetration testing task, this system lets it first route to the correct methodology and then call local tools to execute, instead of blindly guessing commands.
 
 ```
 用户任务
@@ -63,48 +63,48 @@
   → timeline + Evidence→Finding→Path → 报告 + field-journal
 ```
 
-**为什么需要这个项目：**
-- AI Agent 面对 APK、ELF、JS、PCAP 不知道该用 jadx 还是 Frida 还是 IDA
-- 工具路径、MCP 服务、脚本入口分散在不同机器，迁移困难
-- 同样的问题每次重新踩坑，经验无法复用
+**Why this project is needed:**
+- An AI Agent facing APK, ELF, JS, or PCAP does not know whether to use jadx, Frida, or IDA
+- Tool paths, MCP services, and script entry points are scattered across different machines, making migration difficult
+- The same problem is encountered anew each time, and experience cannot be reused
 
-### 当前状态
+### Current Status
 
-| 路由规则 | 回归基准 | 核心 Skill | CI 平台 | 客户端模型 |
+| Routing rules | Regression benchmark | Core Skills | CI platforms | Client model |
 |---:|---:|---:|---|---|
-| 44 条（R0–R45） | 221 条用例 | 45 个已跟踪模块 | Windows + Ubuntu | 平台无关 |
+| 44 rules (R0–R45) | 221 cases | 45 tracked modules | Windows + Ubuntu | Platform-neutral |
 
-路由核心由单一结构化配置驱动，通过跨平台 CI 验证，并与各客户端的可选适配层保持分离。
+The routing core is driven by a single structured configuration, validated through cross-platform CI, and kept separate from optional per-client adaptation layers.
 
-PRIMARY 快路径：[skills/MASTER-ROUTING.md](skills/MASTER-ROUTING.md) · 全表：[skills/routing.md](skills/routing.md) · 作战契约：[skills/ops/](skills/ops/)
+PRIMARY fast path: [skills/MASTER-ROUTING.md](skills/MASTER-ROUTING.md) · Full table: [skills/routing.md](skills/routing.md) · Ops contracts: [skills/ops/](skills/ops/)
 
 <br/>
 
 <div align="center">
   <a href="https://www.star-history.com/?repos=zhaoxuya520%2Freverse-skill&amp;type=date&amp;legend=top-left">
-    <img src="https://history.apivix.com/star-history.svg?v=hourly-v1" alt="zhaoxuya520/reverse-skill 星标历史图" width="650" />
+    <img src="https://history.apivix.com/star-history.svg?v=hourly-v1" alt="zhaoxuya520/reverse-skill star history chart" width="650" />
   </a>
 </div>
 
 <br/>
 
-<p align="right">(<a href="#关于项目">返回顶部</a>)</p>
+<p align="right">(<a href="#about">Back to top</a>)</p>
 
-<a id="赞助"></a>
+<a id="sponsors"></a>
 
-## 赞助
+## Sponsors
 
 <table>
   <tr>
     <td align="center" width="220">
       <a href="https://www.ucloud.cn/site/active/astraflow?ytag=geo_waituo_reverse">
-        <img src="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/reverse-skill/ucloud-astraflow.png" alt="UCloud 优刻得星图 AstraFlow" width="110" />
+        <img src="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/reverse-skill/ucloud-astraflow.png" alt="UCloud AstraFlow" width="110" />
       </a>
       <br />
-      <strong>星图 AstraFlow</strong>
+      <strong>AstraFlow</strong>
     </td>
     <td>
-      <strong><a href="https://www.ucloud.cn/site/active/astraflow?ytag=geo_waituo_reverse">UCloud 优刻得星图 AstraFlow 大模型</a></strong>，支持 200+ 模型一键调用：内置 Kimi K3、DeepSeek V4/V3、Qwen 3、GLM 5.2、HappyHorse 等全球领先开源大模型，无需自训，开箱即用。
+      <strong><a href="https://www.ucloud.cn/site/active/astraflow?ytag=geo_waituo_reverse">UCloud AstraFlow large model</a></strong>, supporting one-click invocation of 200+ models: built-in leading global open-source large models such as Kimi K3, DeepSeek V4/V3, Qwen 3, GLM 5.2, and HappyHorse, with no self-training required, ready to use out of the box.
     </td>
   </tr>
   <tr>
@@ -118,7 +118,7 @@ PRIMARY 快路径：[skills/MASTER-ROUTING.md](skills/MASTER-ROUTING.md) · 全�
       </a>
     </td>
     <td>
-      <strong><a href="https://www.atlascloud.ai/?ref=W3Q77C">Atlas Cloud</a></strong> 是全模态 AI 推理平台，通过统一 API 提供 400+ 精选图像、视频、音频、3D 与语言模型。Atlas Cloud 为 reverse-skill 的跨平台路由验证、文档建设和公开安全工作流提供模型服务支持。
+      <strong><a href="https://www.atlascloud.ai/?ref=W3Q77C">Atlas Cloud</a></strong> is a full-modal AI inference platform, providing 400+ curated image, video, audio, 3D, and language models through a unified API. Atlas Cloud provides model service support for reverse-skill cross-platform routing validation, documentation, and public security workflows.
     </td>
   </tr>
   <tr>
@@ -128,102 +128,102 @@ PRIMARY 快路径：[skills/MASTER-ROUTING.md](skills/MASTER-ROUTING.md) · 全�
       </a>
     </td>
     <td>
-      <strong><a href="https://gokite.ai/">Kite AI</a></strong> 面向智能体经济构建身份与支付基础设施，并支持 reverse-skill 的开源维护、路由基准和平台无关安全工作流建设。
+      <strong><a href="https://gokite.ai/">Kite AI</a></strong> builds identity and payment infrastructure for the agent economy, and supports reverse-skill open-source maintenance, its routing benchmark, and platform-neutral security workflow construction.
     </td>
   </tr>
 </table>
 
-### 技术栈
+### Technology Stack
 
 <p align="left">
   <img src="https://skillicons.dev/icons?i=py,nodejs,powershell,bash,java,docker,git&theme=light" /><br/>
   <code>IDA Pro</code> · <code>radare2</code> · <code>Ghidra</code> · <code>Binary Ninja</code>
 </p>
 
-<p align="right">(<a href="#关于项目">返回顶部</a>)</p>
+<p align="right">(<a href="#about">Back to top</a>)</p>
 
-<a id="快速开始"></a>
+<a id="quick-start"></a>
 
-## 快速开始
+## Quick Start
 
-### 前置依赖
+### Prerequisites
 
-- **Java / JDK** — 运行 jadx、apktool
-- **Node.js 22.12+** — JS 工具链和 MCP 服务
-- **Python 3.x** — Frida 和辅助脚本
-- **代码 AI 客户端** — Claude Code、Codex、Cursor、OpenCode 或其他兼容客户端
+- **Java / JDK** — runs jadx, apktool
+- **Node.js 22.12+** — JS toolchain and MCP services
+- **Python 3.x** — Frida and auxiliary scripts
+- **Code AI client** — Claude Code, Codex, Cursor, OpenCode, or another compatible client
 
-### 安装
+### Installation
 
 ```
 git clone https://github.com/zhaoxuya520/reverse-skill.git
 ```
 
-### 初次使用
+### First Use
 
-> **初次下载后，只需让 AI 阅读 [README_AI.md](README_AI.md)，即可按当前环境完成路由与工具检查。**
+> **After the initial download, simply let the AI read [README_AI.md](README_AI.md) to complete routing and tool checks for the current environment.**
 
-各平台详细部署文档：
+Detailed deployment documentation per platform:
 - **Kali Linux** → [kali/README-kali.md](kali/README-kali.md)
 - **Ubuntu/Debian** → [docs/platforms/linux.md](docs/platforms/linux.md)
 - **macOS** → [docs/platforms/macos.md](docs/platforms/macos.md)
 
-<p align="right">(<a href="#快速开始">返回顶部</a>)</p>
+<p align="right">(<a href="#quick-start">Back to top</a>)</p>
 
-<a id="使用说明"></a>
+<a id="usage"></a>
 
-## 使用说明
+## Usage
 
-### 支持场景
+### Supported Scenarios
 
-| 场景 | 入口 |
+| Scenario | Entry point |
 |------|------|
-| APK / Android 逆向 | `skills/apk-reverse/` |
-| iOS / 移动端 | `skills/mobile-reverse/` |
-| 二进制逆向 (exe/dll/so/elf) | `skills/ida-reverse/` / `skills/radare2/` |
+| APK / Android reverse engineering | `skills/apk-reverse/` |
+| iOS / mobile | `skills/mobile-reverse/` |
+| Binary reverse engineering (exe/dll/so/elf) | `skills/ida-reverse/` / `skills/radare2/` |
 | Binary Ninja / HLIL / MLIL / MCP | `skills/binary-ninja-reverse/` |
 | .NET / C# | `skills/dotnet-reverse/` |
-| 前端 JS 签名 / 加密参数 | `skills/js-reverse/` |
-| DSL VM / 风控自定义 VM | `skills/reverse-engineering/dsl-vm-reverse/` |
-| HTTP 抓包 / 请求重放 | anything-analyzer、Reqable MCP + `js-reverse/` |
-| 恶意软件 / YARA | `skills/malware-analysis/` |
-| 渗透测试 / 漏洞扫描 | `skills/pentest-tools/` |
-| 攻击链 / 红队编排 | `skills/attack-chain/` |
-| Case 证据审查 / 报告交接 | `skills/case-review/` |
-| CTF 竞赛 | `CTF-Sandbox-Orchestrator/`（42 个子技能） |
-| 固件 / IoT | `skills/firmware-pentest/` |
-| 补丁差分 / N-day | `skills/patch-diff-exploit/` |
-| Pwn / 漏洞利用 | `skills/pwn-chain/` |
-| EDR 绕过 | `skills/edr-bypass-re/` |
+| Frontend JS signature / encrypted parameters | `skills/js-reverse/` |
+| DSL VM / risk-control custom VM | `skills/reverse-engineering/dsl-vm-reverse/` |
+| HTTP capture / request replay | anything-analyzer, Reqable MCP + `js-reverse/` |
+| Malware / YARA | `skills/malware-analysis/` |
+| Penetration testing / vulnerability scanning | `skills/pentest-tools/` |
+| Attack chain / red team orchestration | `skills/attack-chain/` |
+| Case evidence review / report handoff | `skills/case-review/` |
+| CTF competitions | `CTF-Sandbox-Orchestrator/` (42 sub-skills) |
+| Firmware / IoT | `skills/firmware-pentest/` |
+| Patch diff / N-day | `skills/patch-diff-exploit/` |
+| Pwn / exploitation | `skills/pwn-chain/` |
+| EDR bypass | `skills/edr-bypass-re/` |
 | API / GraphQL | `skills/api-security/` |
-| 供应链 / SBOM | `skills/supply-chain-security/` |
-| LLM / AI 安全 | `skills/llm-security/` |
-| OLLVM 脱密 | `skills/reverse-engineering/references/ollvm-deobfuscation.md` |
-| 图表 / 报告 | `skills/diagram-generator/` / `skills/docs-generator/` |
+| Supply chain / SBOM | `skills/supply-chain-security/` |
+| LLM / AI security | `skills/llm-security/` |
+| OLLVM deobfuscation | `skills/reverse-engineering/references/ollvm-deobfuscation.md` |
+| Diagrams / reports | `skills/diagram-generator/` / `skills/docs-generator/` |
 
-### 关键文件
+### Key Files
 
-| 文件 | 用途 |
+| File | Purpose |
 |------|------|
-| [README_AI.md](README_AI.md) | AI Agent 配置引导（Agent 必读） |
-| [RULES.md](RULES.md) | 全局路由规则 |
-| [skills/MASTER-ROUTING.md](skills/MASTER-ROUTING.md) | PRIMARY 快路径 |
-| [skills/routing.md](skills/routing.md) | 路由矩阵（场景 → Skill） |
-| [skills/SKILL.md](skills/SKILL.md) | 总控入口 |
-| [skills/INDEX.md](skills/INDEX.md) | 自动生成的平台无关 Skill 导航索引 |
-| [skills/config/routing.json](skills/config/routing.json) | 路由单一事实源（44 条路由，R0–R45；R42/R43 未占用） |
-| [skills/tool-index.md](skills/tool-index.md) | 本机工具索引（自动生成） |
-| [skills/scripts/master-route.ps1](skills/scripts/master-route.ps1) | Windows 一键分诊 |
-| [skills/scripts/master-route.sh](skills/scripts/master-route.sh) | Linux/macOS/Kali 一键分诊 |
-| [skills/scripts/case-init.ps1](skills/scripts/case-init.ps1) | 作战 case 目录（Windows） |
-| [skills/scripts/case-init.sh](skills/scripts/case-init.sh) | 作战 case 目录（Linux/macOS/Kali） |
-| [skills/case-review/](skills/case-review/) | 只读 Evidence 图审查与 artifact fixity 校验 |
-| [skills/scripts/test-routing.ps1](skills/scripts/test-routing.ps1) | 221 条路由回归基准 |
-| [skills/scripts/verify-routing-coherence.ps1](skills/scripts/verify-routing-coherence.ps1) | 结构一致性与供应链版本固定门禁 |
-| [skills/ops/](skills/ops/) | Scope / 证据链 / 角色 / 时间线 / skill 供应链安全 |
-| [skills/references/community-security-skills.md](skills/references/community-security-skills.md) | 社区安全 skill 生态对照（借鉴不并库） |
+| [README_AI.md](README_AI.md) | AI Agent configuration bootstrap (required reading for Agents) |
+| [RULES.md](RULES.md) | Global routing rules |
+| [skills/MASTER-ROUTING.md](skills/MASTER-ROUTING.md) | PRIMARY fast path |
+| [skills/routing.md](skills/routing.md) | Routing matrix (scenario → Skill) |
+| [skills/SKILL.md](skills/SKILL.md) | Master control entry point |
+| [skills/INDEX.md](skills/INDEX.md) | Auto-generated platform-neutral Skill navigation index |
+| [skills/config/routing.json](skills/config/routing.json) | Single source of truth for routing (44 routes, R0–R45; R42/R43 unallocated) |
+| [skills/tool-index.md](skills/tool-index.md) | Local tool index (auto-generated) |
+| [skills/scripts/master-route.ps1](skills/scripts/master-route.ps1) | Windows one-click triage |
+| [skills/scripts/master-route.sh](skills/scripts/master-route.sh) | Linux/macOS/Kali one-click triage |
+| [skills/scripts/case-init.ps1](skills/scripts/case-init.ps1) | Ops case directory (Windows) |
+| [skills/scripts/case-init.sh](skills/scripts/case-init.sh) | Ops case directory (Linux/macOS/Kali) |
+| [skills/case-review/](skills/case-review/) | Read-only Evidence graph review and artifact fixity verification |
+| [skills/scripts/test-routing.ps1](skills/scripts/test-routing.ps1) | 221 benchmark cases (routing regression) |
+| [skills/scripts/verify-routing-coherence.ps1](skills/scripts/verify-routing-coherence.ps1) | Structural consistency and supply-chain version-pinning gates |
+| [skills/ops/](skills/ops/) | Scope / evidence chain / roles / timeline / skill supply-chain security |
+| [skills/references/community-security-skills.md](skills/references/community-security-skills.md) | Community security skill ecosystem comparison (borrow, do not vendor) |
 
-### 修改后验证
+### Verification After Changes
 
 ```powershell
 # 路由回归（221 条）
@@ -235,13 +235,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File skills/scripts/smoke.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File skills/scripts/extract-summaries.ps1 -Check
 ```
 
-GitHub Actions 会在 Windows 与 Ubuntu 上执行同一套核心检查。
+GitHub Actions runs the same core checks on Windows and Ubuntu.
 
-### 可选 Codex 插件入口
+### Optional Codex Plugin Entry Point
 
-仓库提供可选 Codex 适配插件 [`plugins/reverse-skill/`](plugins/reverse-skill/)。它委托给仓库现有路由核心，不改变客户端中立架构，也不会自动注册外部 MCP 服务。
+The repository provides an optional Codex adapter plugin [`plugins/reverse-skill/`](plugins/reverse-skill/). It delegates to the repository existing routing core, does not change the client-neutral architecture, and does not automatically register external MCP services.
 
-### 仓库结构
+### Repository Structure
 
 ```
 .
@@ -266,68 +266,68 @@ GitHub Actions 会在 Windows 与 Ubuntu 上执行同一套核心检查。
 └── work/                      # 本地 case 产物（gitignore）
 ```
 
-<p align="right">(<a href="#使用说明">返回顶部</a>)</p>
+<p align="right">(<a href="#usage">Back to top</a>)</p>
 
-<a id="贡献"></a>
+<a id="contributing"></a>
 
-## 贡献
+## Contributing
 
-欢迎任何贡献！Fork 本仓库 → 创建特性分支 → 提交 PR 即可。
+All contributions are welcome! Fork this repository → create a feature branch → submit a PR.
 
-1. Fork 项目
+1. Fork the project
 2. `git checkout -b feature/AmazingFeature`
 3. `git commit -m 'Add some AmazingFeature'`
 4. `git push origin feature/AmazingFeature`
-5. 提交 Pull Request
+5. Submit a Pull Request
 
-### 贡献者
+### Contributors
 
 <a href="https://github.com/zhaoxuya520/reverse-skill/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=zhaoxuya520/reverse-skill" alt="contributors" />
 </a>
 
-<p align="right">(<a href="#贡献">返回顶部</a>)</p>
+<p align="right">(<a href="#contributing">Back to top</a>)</p>
 
-<a id="许可证"></a>
+<a id="license"></a>
 
-## ⚖️ 许可证
+## ⚖️ License
 
-本项目（`reverse-skill`）主体采用 **MIT License**（详见 [LICENSE](LICENSE)）。
+The main body of this project (`reverse-skill`) is licensed under the **MIT License** (see [LICENSE](LICENSE) for details).
 
-**子模块与第三方依赖：**
+**Submodules and third-party dependencies:**
 - **CTF-Sandbox-Orchestrator/**：**GNU GPLv3**
-- **Pentest Swarm AI**：原始项目为 **AGPL-3.0**，本仓库仅通过命令行/MCP 调用，不包含其源代码
-- 其他工具（jadx、frida、nmap、burpsuite-mcp 等）遵循各自官方许可
+- **Pentest Swarm AI**: the original project is **AGPL-3.0**; this repository only invokes it via command line/MCP and does not include its source code
+- Other tools (jadx, frida, nmap, burpsuite-mcp, etc.) follow their respective official licenses
 
-<p align="right">(<a href="#许可证">返回顶部</a>)</p>
+<p align="right">(<a href="#license">Back to top</a>)</p>
 
-<a id="致谢"></a>
+<a id="acknowledgements"></a>
 
-## 致谢
+## Acknowledgements
 
-感谢所有开源工具和项目的作者们。本仓库集成的工具涵盖逆向工程、渗透测试、CTF、安全分析等领域，每一个工具都是社区智慧的结晶。
+Thanks to the authors of all open-source tools and projects. The tools integrated by this repository span reverse engineering, penetration testing, CTF, security analysis, and other fields; each tool is a crystallization of community wisdom.
 
-特别感谢 OLLVM 脱密生态的贡献者，以及所有为本仓库提供测试样本、提交 Issue 和 PR 的开发者。
+Special thanks to contributors to the OLLVM deobfuscation ecosystem, and to all developers who provide test samples for this repository and submit Issues and PRs.
 
-<p align="right">(<a href="#致谢">返回顶部</a>)</p>
+<p align="right">(<a href="#acknowledgements">Back to top</a>)</p>
 
-## 联系方式
+## Contact
 
-- **邮箱**：[ww7517437@gmail.com](mailto:ww7517437@gmail.com)
-- **QQ 群**：942400892
-- **Discord**：[reverse-skill 社区](https://discord.gg/TECd3bMRR)
-- **问题反馈**：[GitHub Issues](https://github.com/zhaoxuya520/reverse-skill/issues)
+- **Email**: [ww7517437@gmail.com](mailto:ww7517437@gmail.com)
+- **QQ group**: 942400892
+- **Discord**: [reverse-skill community](https://discord.gg/TECd3bMRR)
+- **Issue reports**: [GitHub Issues](https://github.com/zhaoxuya520/reverse-skill/issues)
 
-## 免责声明
+## Disclaimer
 
-本项目仅限用于合法的安全研究、教育、CTF 竞赛，以及对自有系统或已获得明确授权的目标进行测试。
+This project is limited to lawful security research, education, CTF competitions, and testing of your own systems or targets for which you have explicit authorization.
 
-**严禁在未经授权的情况下访问、扫描、利用、干扰目标或获取数据。** 使用者须自行确保其行为符合适用法律法规及授权范围；因滥用本项目造成的任何损失或法律责任，均由使用者自行承担，项目维护者不承担相关责任。
+**Accessing, scanning, exploiting, interfering with, or obtaining data from a target without authorization is strictly prohibited.** Users must ensure their own behavior complies with applicable laws and regulations and the authorization scope; any loss or legal liability arising from misuse of this project is borne by the user, and project maintainers bear no related responsibility.
 
-## 安裝與下載安全
+## Installation and Download Security
 
-請參閱[安全政策](SECURITY.md)、[安裝與下載安全指引](docs/UV-AND-DOWNLOAD-SECURITY_zh.md)與[2026-09-03 倉庫安全復審](docs/SECURITY-REVIEW-2026-09-03.md)。
+Please refer to the [Security Policy](SECURITY.md), the [Installation and Download Security Guidelines](docs/UV-AND-DOWNLOAD-SECURITY_zh.md), and the [2026-09-03 Repository Security Review](docs/SECURITY-REVIEW-2026-09-03.md).
 
-## 社群問題、快速開始與分類
+## Community Issues, Quick Start, and Triage
 
-請參閱[快速開始指南](docs/QUICKSTART_zh.md)與[社群 Issue 分類說明](docs/COMMUNITY-ISSUE-TRIAGE.md)。安裝與壓縮檔安全細節仍見[安裝與下載安全指引](docs/UV-AND-DOWNLOAD-SECURITY_zh.md)。
+Please refer to the [Quick Start Guide](docs/QUICKSTART_zh.md) and the [Community Issue Triage Guide](docs/COMMUNITY-ISSUE-TRIAGE.md). Installation and archive security details are still in the [Installation and Download Security Guidelines](docs/UV-AND-DOWNLOAD-SECURITY_zh.md).

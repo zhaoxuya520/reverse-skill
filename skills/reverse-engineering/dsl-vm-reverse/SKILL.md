@@ -3,103 +3,103 @@ name: dsl-vm-reverse
 description: Reverse JavaScript-based custom DSL/VM interpreters, non-standard WASM-like runtimes, and risk-control engines. Use when analyzing IIFE or switch-based opcode dispatchers, extracting instruction tables, recovering bytecode semantics, capturing VM state at runtime, or reconstructing execution flow.
 ---
 
-# 🔄 DSL 自定义虚拟机逆向（DSL VM Reverse Engineering）
+# 🔄 DSL Custom VM Reverse Engineering (DSL VM Reverse Engineering)
 
-## ACTION REQUIRED（读完后立刻执行）
+## ACTION REQUIRED (execute immediately after reading)
 
-1. `NOW`: 确认当前任务是自定义 JS opcode VM / 风控引擎，不是标准 WASM 或普通 webpack
-2. `NOW`: `case-init` 直到 `scope.md` 就绪；离线样本用 `offline` / `lab`
-3. `ACT`: 从「3. 通用逆向工作流」Phase 1 做文件分类，不要停在目录
+1. `NOW`: Confirm the current task is a custom JS opcode VM / risk-control engine, not standard WASM or ordinary webpack
+2. `NOW`: `case-init` until `scope.md` is ready; use `offline` / `lab` for offline samples
+3. `ACT`: Start file classification at "3. General Reverse Workflow" Phase 1; do not stop at the directory listing
 
-> 用于逆向基于 JavaScript 实现的自定义 WASM 虚拟机/风控引擎
-
----
-
-## 目录
-
-- [1. 适用范围](#1-适用范围)
-- [2. DSL VM 识别特征](#2-dsl-vm-识别特征)
-- [3. 通用逆向工作流](#3-通用逆向工作流)
-- [4. Opcode 提取与分类](#4-opcode-提取与分类)
-- [5. 运行时捕获方案](#5-运行时捕获方案)
-- [6. 常见状态码](#6-常见状态码)
-- [7. Skill 自检清单](#7-skill-自检清单)
+> For reversing custom WASM virtual machines / risk-control engines implemented in JavaScript
 
 ---
 
-## 1. 适用范围
+## Table of Contents
 
-当目标文件符合以下 **任意特征** 时使用本 skill：
+- [1. Applicable Scope](#1-applicable-scope)
+- [2. DSL VM Identification Signatures](#2-dsl-vm-identification-signatures)
+- [3. General Reverse Workflow](#3-general-reverse-workflow)
+- [4. Opcode Extraction and Classification](#4-opcode-extraction-and-classification)
+- [5. Runtime Capture Options](#5-runtime-capture-options)
+- [6. Common Status Codes](#6-common-status-codes)
+- [7. Skill Self-Check Checklist](#7-skill-self-check-checklist)
 
-| # | 特征 | 说明 |
+---
+
+## 1. Applicable Scope
+
+Use this skill when the target file matches **any** of the following signatures:
+
+| # | Signature | Description |
 |---|------|------|
-| 1 | IIFE 开头 + 大量单字母变量名 | `!function(){var U=void 0,y=parseInt,E0=Function,...}` |
-| 2 | 包含 `DG()` 或类似函数含 switch-case 循环 | 解释器主循环，`d[7]&31` 解码 opcode |
-| 3 | 大文件（500KB+）但零字节占比 < 1% | 非标准 WASM，纯 JS |
-| 4 | 包含 `C[number]` 常量表引用 | `C[9][xxx]` 函数表/字符串表 |
-| 5 | 单行压缩代码 | 583KB 单行，混淆变量名 |
+| 1 | IIFE opening + many single-letter variable names | `!function(){var U=void 0,y=parseInt,E0=Function,...}` |
+| 2 | Contains `DG()` or a similar function with a switch-case loop | Interpreter main loop, `d[7]&31` decodes the opcode |
+| 3 | Large file (500KB+) but zero-byte ratio < 1% | Non-standard WASM, pure JS |
+| 4 | Contains `C[number]` constant table references | `C[9][xxx]` function table/string table |
+| 5 | Single-line minified code | 583KB on one line, obfuscated variable names |
 
-### 排除规则
+### Exclusion Rules
 
-| 条件 | 非本 skill | 转至 |
+| Condition | Not this skill | Route to |
 |------|-----------|------|
-| 文件以 `\x00asm` 开头 | 标准 WASM 二进制 | `reverse-engineering/languages.md` |
-| 文件以 `Uint8Array([0,97,115,109])` 含 WASM 魔术字 | WASM 嵌入式 | 提取 .wasm 后转 IDA/Ghidra |
-| 标准 Webpack 打包（`function(e,t,n){...}`） | 普通 JS | `js-reverse/` |
-| 零字节占比 > 20% | WASM 二进制 | `reverse-engineering/languages.md` |
+| File starts with `\x00asm` | Standard WASM binary | `reverse-engineering/languages.md` |
+| File starts with `Uint8Array([0,97,115,109])` containing the WASM magic | WASM embedded | Extract the .wasm, then go to IDA/Ghidra |
+| Standard Webpack bundle (`function(e,t,n){...}`) | Ordinary JS | `js-reverse/` |
+| Zero-byte ratio > 20% | WASM binary | `reverse-engineering/languages.md` |
 
 ---
 
-## 2. DSL VM 识别特征
+## 2. DSL VM Identification Signatures
 
-### 代码特征
+### Code Signatures
 
 ```javascript
-// 特征 1: IIFE 入口，单字母变量映射数字常量
+// Signature 1: IIFE entry, single-letter variables mapped to numeric constants
 !function(){
     var U=void 0, y=parseInt, E0=Function, AN=Uint8Array;
     var E=15, l=10, m=12, x=16, S=13, $=11;
-    // 数字常量映射为变量名，替代原始数字
+    // Numeric constants mapped to variable names, replacing the original numbers
     ...
 }
 
-// 特征 2: 解释器主循环 DG()
+// Signature 2: interpreter main loop DG()
 function DG(C, d, ...) {
-    var d = [];  // 数组模拟 WASM stack/locals
+    var d = [];  // array emulating the WASM stack/locals
     for (d[7] = x; d[7] !== U;) {
-        var aE = d[7] & 31;         // 低 5 位 = opcode
-        var O = d[7] >> 5 & 31;      // 高 5 位 = sub-operation
+        var aE = d[7] & 31;         // low 5 bits = opcode
+        var O = d[7] >> 5 & 31;      // high 5 bits = sub-operation
         switch (aE) {
             case 0: /* ... */ d[7] = 612; break;
             case 1: /* ... */
-            // ... N 个 case
+            // ... N cases
         }
     }
 }
 
-// 特征 3: 常量表 C[9] 存储函数索引和字符串
-// C[9][0] = ["pc"]      → 函数参数描述
-// C[9][667] = "string"  → 字符串常量
-// C[9][x] = number      → 函数索引
+// Signature 3: constant table C[9] holds function indices and strings
+// C[9][0] = ["pc"]      → function parameter description
+// C[9][667] = "string"  → string constant
+// C[9][x] = number      → function index
 
-// 特征 4: W(C[index], null, ...) 调用模式
+// Signature 4: W(C[index], null, ...) call pattern
 // W = Function.prototype.call.bind(call)
-// 所有内置函数通过 C[index] 索引调用
+// All built-in functions are invoked via C[index] indices
 
-// 特征 5: 指令编码格式
+// Signature 5: instruction encoding format
 // d[7] = opcode(bit 0-4) | subop(bit 5-9) | operand(bit 10+)
 ```
 
-### Opcode 编码格式
+### Opcode Encoding Format
 
-每条指令编码为 32 位整数：
+Each instruction is encoded as a 32-bit integer:
 
 ```
 bit 0-4:   opcode (0-N)
 bit 5-9:   sub-operation (0-31)
-bit 10-31: operand/立即数
+bit 10-31: operand/immediate
 
-解码:
+Decoding:
   aE = d[7] & 31        → opcode
   O  = d[7] >> 5 & 31   → sub-operation
   d[other] = d[7] >> 10  → operand
@@ -107,38 +107,38 @@ bit 10-31: operand/立即数
 
 ---
 
-## 3. 通用逆向工作流
+## 3. General Reverse Workflow
 
-### Phase 1: 文件分类（5 分钟）
+### Phase 1: File classification (5 minutes)
 
 ```bash
-# 检查是否为 DSL VM
+# Check whether this is a DSL VM
 python3 << 'EOF'
 with open('target.js', 'rb') as f:
     head = f.read(100)
 
-# 1. 检查 WASM 魔术字
+# 1. Check the WASM magic
 if head[:4] == b'\x00asm':
-    print("标准 WASM 二进制")
+    print("Standard WASM binary")
     exit()
 
-# 2. 检查零字节占比
+# 2. Check the zero-byte ratio
 data = open('target.js', 'rb').read()
 zero_pct = data.count(b'\x00') / len(data) * 100
-print(f"零字节占比: {zero_pct:.1f}%")
+print(f"Zero-byte ratio: {zero_pct:.1f}%")
 
 if zero_pct > 20:
-    print("WASM 二进制")
+    print("WASM binary")
 elif head[:2] == b'!f':
-    # 检查单字母变量模式
+    # Check the single-letter variable pattern
     if b'var U=void 0' in head or b'U=void 0,y=parseInt' in head:
         print("→ DSL VM!")
     else:
-        print("普通 JS IIFE")
+        print("Ordinary JS IIFE")
 EOF
 ```
 
-### Phase 2: 变量映射表提取（10 分钟）
+### Phase 2: Variable mapping table extraction (10 minutes)
 
 ```python
 import re
@@ -146,24 +146,24 @@ import re
 with open('target.js', 'r', errors='replace') as f:
     s = f.read()
 
-# 提取开头 2000 字符的 var X=数字 映射
+# Extract var X=number mappings from the first 2000 characters
 mappings = re.findall(r'var\s+(\w+)\s*=\s*(\d+)', s[:2000])
-print('常量映射:')
+print('Constant mappings:')
 for name, val in mappings:
     print(f"  {name:4s} = {val:3d} (0x{int(val):02x})")
 ```
 
-### Phase 3: Opcode 提取与分类（15 分钟）
+### Phase 3: Opcode extraction and classification (15 minutes)
 
 ```python
-# 1. 提取所有 case
+# 1. Extract all cases
 all_cases = re.findall(r'case\s+(\d+):', s)
 unique = sorted(set(int(c) for c in all_cases))
 
-print(f"总 case: {len(all_cases)} 个")
-print(f"唯一 opcode: {len(unique)} 个: {unique}")
+print(f"Total cases: {len(all_cases)}")
+print(f"Unique opcodes: {len(unique)}: {unique}")
 
-# 2. 分类每个 opcode
+# 2. Classify each opcode
 for op in unique:
     idx = s.find(f'case {op}:')
     snippet = s[idx:idx+200]
@@ -182,16 +182,16 @@ for op in unique:
     print(f"  opcode {op:2d}: {op_type}")
 ```
 
-### Phase 4: 常量表分析（30 分钟）
+### Phase 4: Constant table analysis (30 minutes)
 
 ```python
 const_refs = re.findall(r'C\[9\]\[(\d+)\]', s)
 unique_refs = sorted(set(int(x) for x in const_refs))
 
-print(f"C[9] 引用: {len(unique_refs)} 个索引")
-print(f"范围: {min(unique_refs)} - {max(unique_refs)}")
+print(f"C[9] references: {len(unique_refs)} indices")
+print(f"Range: {min(unique_refs)} - {max(unique_refs)}")
 
-# 对每个引用分析上下文
+# Analyze the context of each reference
 for ref in unique_refs[:20]:
     idx = s.find(f'C[9][{ref}]')
     ctx = s[max(0,idx-50):idx+80]
@@ -199,25 +199,25 @@ for ref in unique_refs[:20]:
     print(f"  C[9][{ref}] → {clean}")
 ```
 
-### Phase 5: 导出函数追踪（1-2 小时）
+### Phase 5: Export function tracing (1-2 hours)
 
-导出函数（如 `getToken`）通过以下路径定位：
+Exported functions (e.g. `getToken`) are located via this path:
 
 ```
-1. 找 AWSCInner.register() 或类似注册调用
-2. 确定注册的模块和工厂函数
-3. 找工厂函数返回的对象 → 导出函数定义位置
-4. 若函数名不在 JS 中 → 在 C[9] 常量表中作字节码存储
-5. 追踪调用链:
+1. Find the AWSCInner.register() or similar registration call
+2. Determine the registered module and factory function
+3. Find the object returned by the factory → the export function definition site
+4. If the function name is not in the JS → it is stored as bytecode in the C[9] constant table
+5. Trace the call chain:
    AWSCInner._modules['fy'].getToken()
-   → W(C[函数索引], null, ...)
-   → DG() 解释器执行编码后的指令序列
+   → W(C[function index], null, ...)
+   → DG() interpreter executes the encoded instruction sequence
 ```
 
-### Phase 6: 运行时注入（若纯静态分析不够）
+### Phase 6: Runtime injection (if pure static analysis is insufficient)
 
 ```javascript
-// 注入最小 AWSC 兼容环境
+// Inject a minimal AWSC-compatible environment
 const fakeEnv = {
     AWSCInner: {
         _modules: {},
@@ -227,60 +227,60 @@ const fakeEnv = {
     }
 };
 
-// 执行 DSL VM 代码
+// Execute the DSL VM code
 dslVmCode();
 
-// 获取导出
+// Obtain the export
 const token = fakeEnv.AWSCInner._modules['fy'].getToken({});
 ```
 
 ---
 
-## 4. Opcode 提取与分类
+## 4. Opcode Extraction and Classification
 
-### 参考 opcode 对照表（基于已有案例）
+### Reference Opcode Table (based on existing cases)
 
-| Opcode | 操作类型 | 特征 |
+| Opcode | Operation type | Signature |
 |--------|---------|------|
-| 0 | **BRANCH** | `d[7]=xxx` 无条件跳转 |
-| 1 | **CALL** | `W(C[Y],null,function(){...})` 嵌入函数调用 |
-| 2 | **ARITH** | `d[4]=0`, `d[7]=72` 变量赋值 |
-| 3 | **ARITH** | `d[0]=d[1][C[x]]`, `d[5]=d[0]<d[3]` 比较运算 |
-| 4 | **STORE** | `d[8]=d[5]in d[4]` 属性访问/存在检查 |
-| 5 | **ARITH** | `d[8]=d[4]-d[8]` 算术运算 |
-| 6 | **RETURN** | `return gV`, `throw` 返回/抛出异常 |
-| 7 | **ALLOC** | `d[6]=[]`, `d[6][C[8]](...)` push 操作 |
-| 8 | **BRANCH** | `d[7]=d[k]?512:425` 条件跳转 |
-| 9 | **STRING** | `d[6][C[t]]=d[m]`, `new fh(...)` 正则 |
-| 10 | **ALLOC** | 函数参数准备、调用栈创建 |
-| 11 | **STRING** | `new fh("\\s",d[5])` 正则匹配 |
-| 12 | **STORE** | `P[d[9]]=d[4][C[H]](d[3])` 数据传递 |
-| 13 | **CALL** | `C[9][113]=d[9]` 模块初始化 |
-| 14 | **STRING** | `d[8]=d[9]+d[m]` 字符串拼接 |
-| 15 | **RETURN** | `return EL;` 函数返回 |
-| 16 | **ALLOC** | `var r,P,Z,B...` 局部变量声明 |
-| 17 | **ALLOC** | `(Z=[])[C[8]](69,T,445)` 静态数组初始化 |
-| 18 | **TABLE** | 函数表/类型表初始化 |
-| 19 | **EXCEPTION** | `try{for(var RK=x;...` try-catch 循环 |
-| 20 | **DOM** | `Is[d[o]]` DOM 操作 |
-| 21 | **STORE** | 安全获取全局/对象属性 |
-| 22 | **STRING** | `new fh(r,v)` 字符串/正则处理 |
-| 23 | **BRANCH** | `try...catch` 安全获取 + 条件跳转 |
-| 24 | **CALL** | `W(C[2],null,8,z,FL)` 多参数函数调用 |
-| 25 | **EXCEPTION** | `try{...}catch(C){...}` 异常捕获 + 跳转 |
+| 0 | **BRANCH** | `d[7]=xxx` unconditional jump |
+| 1 | **CALL** | `W(C[Y],null,function(){...})` embedded function call |
+| 2 | **ARITH** | `d[4]=0`, `d[7]=72` variable assignment |
+| 3 | **ARITH** | `d[0]=d[1][C[x]]`, `d[5]=d[0]<d[3]` comparison |
+| 4 | **STORE** | `d[8]=d[5]in d[4]` property access/existence check |
+| 5 | **ARITH** | `d[8]=d[4]-d[8]` arithmetic |
+| 6 | **RETURN** | `return gV`, `throw` return/throw exception |
+| 7 | **ALLOC** | `d[6]=[]`, `d[6][C[8]](...)` push operation |
+| 8 | **BRANCH** | `d[7]=d[k]?512:425` conditional jump |
+| 9 | **STRING** | `d[6][C[t]]=d[m]`, `new fh(...)` regex |
+| 10 | **ALLOC** | Function argument preparation, call stack creation |
+| 11 | **STRING** | `new fh("\\s",d[5])` regex matching |
+| 12 | **STORE** | `P[d[9]]=d[4][C[H]](d[3])` data transfer |
+| 13 | **CALL** | `C[9][113]=d[9]` module initialization |
+| 14 | **STRING** | `d[8]=d[9]+d[m]` string concatenation |
+| 15 | **RETURN** | `return EL;` function return |
+| 16 | **ALLOC** | `var r,P,Z,B...` local variable declarations |
+| 17 | **ALLOC** | `(Z=[])[C[8]](69,T,445)` static array initialization |
+| 18 | **TABLE** | Function table/type table initialization |
+| 19 | **EXCEPTION** | `try{for(var RK=x;...` try-catch loop |
+| 20 | **DOM** | `Is[d[o]]` DOM operation |
+| 21 | **STORE** | Safe global/object property access |
+| 22 | **STRING** | `new fh(r,v)` string/regex handling |
+| 23 | **BRANCH** | `try...catch` safe access + conditional jump |
+| 24 | **CALL** | `W(C[2],null,8,z,FL)` multi-argument function call |
+| 25 | **EXCEPTION** | `try{...}catch(C){...}` exception catch + jump |
 
 ---
 
-## 5. 运行时捕获方案
+## 5. Runtime Capture Options
 
-### 方案 A: Selenium + CDP 原生事件（推荐，成功率最高）
+### Option A: Selenium + CDP native events (recommended, highest success rate)
 
 ```python
 from selenium import webdriver
 
 driver = webdriver.Chrome()
 
-# 注入反检测
+# Inject anti-detection
 driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
     "source": r"""
         Object.defineProperty(navigator, 'webdriver', {get: () => false});
@@ -289,7 +289,7 @@ driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
     """
 })
 
-# 发送 CDP 原生鼠标事件
+# Dispatch native CDP mouse events
 driver.execute_cdp_cmd("Input.dispatchMouseEvent", {
     "type": "mousePressed",
     "x": 549.5, "y": 441.2,
@@ -298,7 +298,7 @@ driver.execute_cdp_cmd("Input.dispatchMouseEvent", {
 })
 ```
 
-### 方案 B: Playwright 无头浏览器
+### Option B: Playwright headless browser
 
 ```javascript
 const { chromium } = require('playwright');
@@ -307,74 +307,74 @@ async function run() {
     const browser = await chromium.launch();
     const page = await browser.newPage();
 
-    // 拦截网络请求
+    // Intercept network requests
     await page.route('**/api/**', async route => {
         await route.continue_();
     });
 
     await page.goto('https://target-page.com');
 
-    // 等待 DSL VM 初始化
+    // Wait for the DSL VM to initialize
     await page.waitForFunction(() => {
         return window.AWSCInner &&
                window.AWSCInner._modules &&
                window.AWSCInner._modules['fy'];
     });
 
-    // 执行操作
+    // Perform actions
     await page.mouse.move(500, 400);
     await page.mouse.down();
-    // ... 操作序列
+    // ... action sequence
     await page.mouse.up();
 }
 ```
 
-### 方案 C: 纯协议验证（成功率极低）
+### Option C: Pure protocol verification (very low success rate)
 
-> DSL VM 生成的 token 通常与浏览器上下文强绑定（TLS JA3 指纹、IP、Cookie、请求头等），脱离浏览器后服务端可检测到上下文不匹配。**不建议使用纯协议方案**。
+> Tokens generated by the DSL VM are usually tightly bound to the browser context (TLS JA3 fingerprint, IP, Cookie, request headers, etc.). Outside the browser the server can detect the context mismatch. **The pure protocol option is not recommended.**
 
 ---
 
-## 6. 常见状态码
+## 6. Common Status Codes
 
-| Code | 含义 | 处理 |
+| Code | Meaning | Handling |
 |------|------|------|
-| 0 | **验证通过** ✅ | 取出 sessionId + sig |
-| 300 | **风控拦截** | 被拦截，无法通过 |
-| 8778 | **验证失败，需重试** | 重试操作 |
-| 8776 | **操作太快，需重试** | 增加延迟后重试 |
-| 69634 | **通用失败** | 检查参数是否正确 |
+| 0 | **Verification passed** ✅ | Extract sessionId + sig |
+| 300 | **Risk-control block** | Blocked; cannot pass |
+| 8778 | **Verification failed, retry needed** | Retry the action |
+| 8776 | **Actions too fast, retry needed** | Add delay and retry |
+| 69634 | **Generic failure** | Check whether the parameters are correct |
 
 ---
 
-## 7. Skill 自检清单
+## 7. Skill Self-Check Checklist
 
-- [ ] 我是否完成了 DSL VM 识别（IIFE + 单字母变量 + DG() 解释器）？
-- [ ] 我是否提取了变量映射表（`var X=数字`）？
-- [ ] 我是否提取了 opcode 列表并分类？
-- [ ] 我是否分析了常量表 C[9] 的引用范围？
-- [ ] 我是否定位了导出函数注册点？
-- [ ] 纯静态分析不够时，我是否尝试了运行时注入方案？
-- [ ] 任务完成后是否回写了 field-journal？
-- [ ] 是否发现新工具/新场景 → 更新 routing.md？
+- [ ] Did I complete DSL VM identification (IIFE + single-letter variables + DG() interpreter)?
+- [ ] Did I extract the variable mapping table (`var X=number`)?
+- [ ] Did I extract and classify the opcode list?
+- [ ] Did I analyze the reference range of constant table C[9]?
+- [ ] Did I locate the export function registration point?
+- [ ] When pure static analysis was insufficient, did I try a runtime injection option?
+- [ ] Did I write back to field-journal after completing the task?
+- [ ] Did I find new tools/new scenarios → update routing.md?
 
 ---
 
-## 路由注册
+## Routing Registration
 
-| 类型 | 路由 |
+| Type | Route |
 |------|------|
-| **目标类型**: WASM / DSL VM / 自定义指令集 | `reverse-engineering/dsl-vm-reverse/SKILL.md` |
-| **用户意图**: "DSL VM / 风控引擎逆向" | 本 skill |
-| **工具链**: Playwright / Selenium CDP | 浏览器注入方案 |
+| **Target type**: WASM / DSL VM / custom instruction set | `reverse-engineering/dsl-vm-reverse/SKILL.md` |
+| **User intent**: "DSL VM / risk-control engine reverse engineering" | This skill |
+| **Toolchain**: Playwright / Selenium CDP | Browser injection options |
 
-### 路径交叉
+### Path Crossing
 
 ```
-DSL VM 逆向路径:
-  reverse-engineering/dsl-vm-reverse/ → Phase 1-6 工作流
-  ↓ 若需要捕获运行时数据
+DSL VM reverse path:
+  reverse-engineering/dsl-vm-reverse/ → Phase 1-6 workflow
+  ↓ if runtime data capture is needed
   browser-automation/ → Playwright/Selenium CDP
-  ↓ 若需要分析 API 协议层
+  ↓ if the API protocol layer needs analysis
   js-reverse/ → Observe→Capture→Rebuild
 ```

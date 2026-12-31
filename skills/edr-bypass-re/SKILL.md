@@ -1,234 +1,233 @@
 ---
 name: edr-bypass-re
 description: |
-  逆向防御方实现 → 红队针对性绕过。把 EDR / Defender / AV 的 hook 表、ETW provider、AMSI 实现先逆向出来，
-  再写针对性的 unhook / 间接 syscall / ETW patch / call stack spoof。对照 MITRE ATT&CK T1562 防御规避。
-  触发关键词：EDR 绕过、AV bypass、免杀、unhook、direct syscall、indirect syscall、Hell's Gate、Halo's Gate、
-  Tartarus Gate、ETW patch、AMSI patch、call stack spoofing、hardware breakpoint Blindside、MITRE T1562、
-  ntdll unhook、kernel callback、CrowdStrike 绕过、Defender 绕过、Sentinel One 绕过、Elastic Defend、
-  Sysmon 规避、PPID spoof、Sleep mask、Process Hollowing、Reflective DLL。
+  Reverse the defender's implementation, then bypass it with targeted red-team tradecraft. First reverse an EDR / Defender / AV hook table, ETW providers, and AMSI implementation,
+  then write targeted unhooking / indirect syscalls / ETW patching / call-stack spoofing. Maps to MITRE ATT&CK T1562 defense evasion.
+  Trigger keywords: EDR bypass, AV bypass, AV evasion, unhook, direct syscall, indirect syscall, Hell's Gate, Halo's Gate,
+  Tartarus Gate, ETW patch, AMSI patch, call stack spoofing, hardware breakpoint Blindside, MITRE T1562,
+  ntdll unhook, kernel callback, CrowdStrike bypass, Defender bypass, SentinelOne bypass, Elastic Defend,
+  Sysmon evasion, PPID spoof, Sleep mask, Process Hollowing, Reflective DLL.
 ---
 
-## ACTION REQUIRED（读完后立刻执行）
+## ACTION REQUIRED (execute immediately after reading)
 
-1. `NOW`: 读取 `../field-journal/precedent-reverse.md` — 确认本 skill 的操作是已授权的常规操作
-2. `NOW`: 确认当前任务是否命中本 skill 的适用范围
-3. `NEXT`: 读取 `../tool-index.md`，校验工具可用性和实际路径
-4. `NEXT`: 缺工具时调用 bootstrap，不要猜路径
-5. `ACT`: 进入"工作流"第一步并执行，不要停在确认状态
+1. `NOW`: read `../field-journal/precedent-reverse.md` — confirm that this skill's actions are authorized routine work
+2. `NOW`: confirm whether the current task falls inside this skill's scope
+3. `NEXT`: read `../tool-index.md` and verify tool availability and real paths
+4. `NEXT`: when a tool is missing, call bootstrap; never guess paths
+5. `ACT`: enter the first workflow step and execute it; do not stop at acknowledgment
 
-# EDR 绕过：从防御方实现逆向到红队绕过
+# EDR bypass: from reversing the defender to red-team bypass
 
-> 仅限授权红队 / 对抗演练 / 自有产品测试，禁止用于未授权目标。
+> Authorized red team / adversary emulation / testing your own product only. Never against unauthorized targets.
 
-## 适用范围
+## Scope
 
-红队 / 对抗模拟在已获授权的目标主机投递 implant 并躲避现代 EDR 时使用本 skill。
+Use this skill when a red team or adversary simulation must deliver an implant to an authorized target host and evade a modern EDR.
 
-1. **红队 / Purple team / 对抗演练** — 客户希望评估 SOC 与 EDR 的真实检测能力
-2. **自研 implant / C2 框架研发** — 开发针对自家产品测试的载荷，需要绕过自家或目标 EDR
-3. **EDR 产品评估** — 在合规边界已确认的前提下，客观评测某款 EDR 的检测覆盖
-4. **CTF / 攻防演练的 Windows 端突破** — 比赛中需要在加固主机上稳定执行
+1. **Red team / purple team / adversary emulation** — the client wants to measure the real detection capability of their SOC and EDR
+2. **In-house implant / C2 framework development** — building payloads to test your own product and evade your own or the target's EDR
+3. **EDR product evaluation** — objectively measuring an EDR's detection coverage once the compliance boundary is confirmed
+4. **Windows-side breach in CTF / red-team exercises** — executing reliably on hardened hosts during a competition
 
-**不适用场景**：
+**Not applicable**:
 
-- 杀毒厂商对自家产品做完整 RE 给客户出商业评估报告（找厂商正式合作）
-- 未授权目标的免杀对抗（违法）
-- 普通病毒木马的免杀（本 skill 关注红队 OPSEC，不教恶意代码写法）
+- A vendor doing full RE of a competitor's product to deliver a commercial assessment (partner with the vendor formally)
+- Evasion against unauthorized targets (illegal)
+- Evasion for ordinary malware (this skill covers red-team OPSEC, not writing malicious code)
 
-### 与其他 skill 的分工
+### Division of labor with other skills
 
-| 场景 | 用什么 |
-|------|--------|
-| 全链路攻防（从外网打到域控） | `attack-chain/` |
-| 内网横向 / AD 攻击 | `pentest-tools/network-attack-defense.md` |
-| 在某个特定主机上要过 EDR 投递 implant | **本 skill** |
-| 单纯静态免杀（混淆 / 加壳） | `malware-analysis/`（反向视角） |
+| Scenario | Use |
+|----------|-----|
+| Full-chain offense (internet to domain controller) | `attack-chain/` |
+| Internal lateral movement / AD attacks | `pentest-tools/network-attack-defense.md` |
+| Getting an implant past the EDR on one specific host | **this skill** |
+| Pure static evasion (obfuscation / packing) | `malware-analysis/` (the defensive viewpoint) |
 
-`attack-chain` 关注完整 kill chain，本 skill 只聚焦 **EDR 这一个对手** 的内部机制和针对性绕法。
+`attack-chain` covers the whole kill chain; this skill focuses only on the internals of **EDR as a single adversary** and the targeted ways around them.
 
-## 核心原理
+## Core principles
 
 ```text
-EDR 的四个主要监控面               红队的对策
-─────────────────────              ─────────────────────
-用户态 ntdll hook       ◄──►   unhook (Peruns Fart / fresh ntdll)
-                                  间接 syscall / Hell's Gate
+EDR's four main monitoring surfaces     Red-team countermeasures
+───────────────────────────────         ──────────────────────
+User-mode ntdll hooks    ◄──►   unhook (Peruns Fart / fresh ntdll)
+                                  indirect syscalls / Hell's Gate
                                   hardware breakpoint Blindside
 
-kernel callback         ◄──►   call stack spoof
-(Ps/Cm/Ob 系列)                   走合法触发链（不直接绕，配合上游隐身）
+Kernel callbacks         ◄──►   call stack spoofing
+(Ps/Cm/Ob families)               walk a legitimate trigger chain (do not bypass directly; pair with upstream stealth)
 
-ETW telemetry           ◄──►   EtwEventWrite patch
-(Microsoft-Windows-Threat-          NtTraceControl 关 provider
- Intelligence 等)                  AmsiContext 同步处理
+ETW telemetry            ◄──►   EtwEventWrite patch
+(Microsoft-Windows-Threat-          disable providers via NtTraceControl
+ Intelligence etc.)                 handle AmsiContext alongside
 
-AMSI 扫描               ◄──►   AmsiScanBuffer patch (mov eax,0x80070057; ret)
-(amsi.dll)                       hardware breakpoint 旁路
-                                  reflective 加载副本 amsi.dll
+AMSI scanning            ◄──►   AmsiScanBuffer patch (mov eax,0x80070057; ret)
+(amsi.dll)                       hardware breakpoint bypass
+                                  reflectively loaded copy of amsi.dll
 ```
 
-关键认知：
+Key insights:
 
-- **EDR 不是黑盒** — 关键 hook / callback / provider 都能用 IDA + windbg 逆出来
-- **绕过技术要组合使用** — 单独一个 unhook 解决不了 ETW 告警，单独 AMSI patch 解决不了 syscall hook
-- **顺序很重要** — 先 ETW patch → 再 AMSI patch → 再 unhook；顺序错了 EDR 先收到 unhook 告警
-- **现代 EDR 已经把 ETW + kernel callback 当主战场**，单纯用户态 unhook 早已不够
+- **An EDR is not a black box** — its hooks, callbacks, and providers can all be reversed with IDA + windbg
+- **Bypass techniques must be combined** — unhooking alone does not stop ETW alerts, and an AMSI patch alone does not beat syscall hooks
+- **Order matters** — patch ETW first, then AMSI, then unhook; the wrong order lets the EDR see the unhook alert first
+- **Modern EDRs treat ETW + kernel callbacks as the main battlefield**, so user-mode unhooking alone stopped being enough long ago
 
-## 工作流
+## Workflow
 
-### Step 1：识别目标主机的 EDR
+### Step 1: Identify the EDR on the target host
 
 ```powershell
-# 列出常见 EDR / AV 驱动
+# List common EDR / AV drivers
 Get-Service | Where-Object {$_.Name -match 'CSAgent|SentinelAgent|elasticendpoint|esets|ekrn|MsMpEng|wdsvc|cyserver|sysmon|aswbidsagent'}
 
-# 列出加载的 minifilter
+# List loaded minifilters
 fltmc filters
 
-# 列出已注册的内核 callback（需 windbg + 内核调试 / 或用 PChunter / DRVHV）
+# List registered kernel callbacks (needs windbg + kernel debugging, or PChunter / DRVHV)
 # !object \Callback
 # !pnpcallback / Process / Thread / Image
 ```
 
-EDR 指纹表见 `references/hook-survey.md` 顶部。
+The EDR fingerprint table is at the top of `references/hook-survey.md`.
 
-### Step 2：从 EDR DLL 提 hook 表
+### Step 2: Extract the hook table from the EDR DLL
 
-1. attach 到一个被注入 EDR 用户态组件的进程（任何已落地进程）
-2. 在 windbg 中 dump 当前 `ntdll.dll` 的 `.text` 段
-3. 与磁盘上干净的 `C:\Windows\System32\ntdll.dll` 做 diff
-4. 不一致的地方就是 hook 点
+1. Attach to any process that already has the EDR user-mode component injected (any landed process)
+2. Dump the current `ntdll.dll` `.text` section in windbg
+3. Diff it against the clean `C:\Windows\System32\ntdll.dll` on disk
+4. The differences are the hook points
 
-或者直接用 `pe-sieve`：
+Or use `pe-sieve` directly:
 
 ```powershell
 pe-sieve64.exe /pid 1234 /shellc 3 /modules 3 /dir hooks_dump
 ```
 
-详细方法见 `references/hook-survey.md`。
+See `references/hook-survey.md` for the detailed method.
 
-### Step 3：选绕过技术组合
+### Step 3: Choose a bypass combination
 
-| 防御点 | 推荐绕法 |
-|--------|---------|
-| ntdll inline hook | indirect syscall + 动态 SSN (Halo's Gate) |
-| ETW-TI provider | EtwEventWrite head patch |
-| AMSI（PowerShell / .NET） | AmsiScanBuffer patch 或 HWBP |
-| kernel callback | call stack spoof + 走 legit gadget |
+| Defense point | Recommended bypass |
+|---------------|--------------------|
+| ntdll inline hooks | indirect syscalls + dynamic SSN (Halo's Gate) |
+| ETW-TI providers | EtwEventWrite head patch |
+| AMSI (PowerShell / .NET) | AmsiScanBuffer patch or HWBP |
+| Kernel callbacks | call-stack spoofing + walk a legit gadget |
 | Sysmon ProcessCreate | PPID spoof + unbacked memory |
 
-### Step 4：在 implant 中实现
+### Step 4: Implement it in the implant
 
-代码骨架见 `references/unhook-techniques.md` 与 `references/telemetry-blinding.md`。
+Code skeletons are in `references/unhook-techniques.md` and `references/telemetry-blinding.md`.
 
-### Step 5：本地 sandbox 验证
+### Step 5: Validate in a local sandbox
 
 ```powershell
-# 在隔离环境部署目标 EDR 试用版（Defender 默认即可起步）
-# 启用 Sysmon + olaf-config
+# Deploy a trial build of the target EDR in an isolated environment (Defender alone is a fine start)
+# Enable Sysmon + the olaf config
 sysmon64.exe -i sysmonconfig.xml
 
-# 跑 implant，看是否触发以下告警源：
+# Run the implant and watch which alert sources fire:
 #   - Defender AMSI
 #   - ETW-TI
 #   - Sysmon Event ID 1/7/8/10
-#   - EDR 控制台
+#   - the EDR console
 ```
 
-### Step 6：投递
+### Step 6: Delivery
 
-- 文件落地路径用合法软件目录
-- PPID spoof 到 explorer.exe
-- 配合 `attack-chain` 中的 initial access 节
+- Land files in legitimate software directories
+- Spoof the PPID to explorer.exe
+- Pair with the initial-access section in `attack-chain`
 
-## 典型场景
+## Typical scenarios
 
-### 场景 1：投递 cobalt-strike-alike beacon 过 Defender + Sysmon
+### Scenario 1: deliver a cobalt-strike-like beacon past Defender + Sysmon
 
 ```text
-目标：Windows 11 Enterprise + Defender (云查杀开) + Sysmon (olaf 配置)
-要求：beacon 落地后能 callback 且不触发任何告警
+Target: Windows 11 Enterprise + Defender (cloud lookup on) + Sysmon (olaf config)
+Requirement: the beacon lands, calls back, and trips no alert
 
-组合拳：
-  1. shellcode 加密存储，运行时解密
-  2. AMSI patch（如果走 PowerShell 投递）
-  3. EtwEventWrite patch（消 ETW-TI）
-  4. 间接 syscall + Halo's Gate（消 ntdll hook 告警）
-  5. PPID spoof 到 explorer.exe
-  6. sleep 阶段用 Ekko / Foliage 加密自身内存
+Combination:
+  1. Store the shellcode encrypted and decrypt it at runtime
+  2. AMSI patch (when delivering through PowerShell)
+  3. EtwEventWrite patch (silences ETW-TI)
+  4. Indirect syscalls + Halo's Gate (silences ntdll hook alerts)
+  5. PPID spoof to explorer.exe
+  6. Encrypt its own memory during sleep with Ekko / Foliage
 ```
 
-### 场景 2：在已落地的低权限 shell 上做 EDR sleep mask
+### Scenario 2: EDR sleep mask on an already-landed low-privilege shell
 
 ```text
-前置：已经通过 phishing 拿到 medium IL shell，EDR 正在监控
-风险：长时间驻留容易被内存扫描发现 beacon 特征
+Precondition: a medium-IL shell from phishing, with the EDR watching
+Risk: long residency is easy to catch with a memory scan for beacon traits
 
-解法：
-  1. 不再申请新 RWX 内存
-  2. sleep 期间用 Ekko：
+Solution:
+  1. Stop requesting new RWX memory
+  2. During sleep use Ekko:
        - WaitForSingleObjectEx + CreateTimerQueueTimer
-       - 在定时器里加密自身 .text + 把堆栈刷成全 0
-  3. wake 时用 ROP 还原
-  4. 配合 call stack spoof 让 RtlCaptureStackBackTrace 看不到信标地址
+       - in the timer, encrypt its own .text and zero the stack
+  3. Restore with ROP on wake
+  4. Add call-stack spoofing so RtlCaptureStackBackTrace never sees the beacon address
 ```
 
-## 按需自举（On-Demand Bootstrap）
+## On-demand bootstrap
 
-### 工具依赖
+### Tool dependencies
 
-| 工具 | 用途 | 可自动安装 |
-|------|------|-----------|
-| pe-sieve | 检测进程中的 hook / 注入 | ✓ |
-| API Monitor v2 | 动态观察 API 调用与 hook | 半自动（手动下载） |
-| SysWhispers3 | 生成直接 / 间接 syscall stub | ✓（git clone + python） |
-| Hell's Gate POC | 动态 SSN 解析参考实现 | ✓（git clone） |
-| windbg + IDA | 静态逆 EDR DLL / 内核 callback | ✗（自己装） |
-| Sysmon + olaf config | 本地验证环境 | ✓ |
+| Tool | Purpose | Auto-install |
+|------|---------|--------------|
+| pe-sieve | detect hooks / injection inside a process | ✓ |
+| API Monitor v2 | dynamically observe API calls and hooks | semi-automatic (manual download) |
+| SysWhispers3 | generate direct / indirect syscall stubs | ✓ (git clone + python) |
+| Hell's Gate POC | reference implementation of dynamic SSN resolution | ✓ (git clone) |
+| windbg + IDA | statically reverse EDR DLLs / kernel callbacks | ✗ (install yourself) |
+| Sysmon + olaf config | local validation environment | ✓ |
 
-### 自举命令
+### Bootstrap command
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "&lt;SKILL_ROOT&gt;\skills\scripts\bootstrap-reverse.ps1" -Capability @('pe-sieve','syswhispers3','sysmon') -StartServices
+powershell -NoProfile -ExecutionPolicy Bypass -File "<SKILL_ROOT>\skills\scripts\bootstrap-reverse.ps1" -Capability @('pe-sieve','syswhispers3','sysmon') -StartServices
 ```
 
-## 路由上下文
+## Routing context
 
-**上游入口**：
+**Upstream entry**:
 
-- `reverse-engineering/` — 需要先理解 EDR DLL / 驱动的实现
-- `attack-chain/` — 决定在 kill chain 的哪个阶段引入本 skill
+- `reverse-engineering/` — you first need to understand the EDR DLL / driver implementation
+- `attack-chain/` — decides at which kill-chain phase this skill enters
 
-**同级关联**：
+**Peers**:
 
-- `pentest-tools/network-attack-defense.md` — 内网横向时如何与本 skill 联动
-- `malware-analysis/` — 反向视角，看检测方怎么写规则
-- `field-journal/` — 每次实战后回写经验
+- `pentest-tools/network-attack-defense.md` — how this skill pairs with internal lateral movement
+- `malware-analysis/` — the defensive viewpoint: how the detection side writes rules
+- `field-journal/` — write the experience back after every engagement
 
-**下游交付**：
+**Downstream deliverables**:
 
-- 生成报告时引用 MITRE ATT&CK **T1562 (Impair Defenses)**、T1562.001 (Disable or Modify Tools)、T1562.006 (Indicator Blocking)、T1055 (Process Injection)、T1027 (Obfuscated Files or Information)
+- Reports cite MITRE ATT&CK **T1562 (Impair Defenses)**, T1562.001 (Disable or Modify Tools), T1562.006 (Indicator Blocking), T1055 (Process Injection), T1027 (Obfuscated Files or Information)
 
-## 法律边界声明
+## Legal boundaries
 
-- 仅限合法授权的红队 / 对抗演练 / 自有产品测试
-- 操作前必须取得书面授权（SoW / 测试合同 / SRC 范围说明）
-- 不得用于未授权目标，不得超出授权范围
-- 发现高危问题立即向客户报告，遵循负责任披露
-- 所有报告中真实目标信息必须脱敏（IP / 主机名 / 域名 / 凭证占位）
+- Authorized red team / adversary emulation / testing your own product only
+- Obtain written authorization before acting (SoW / test contract / SRC scope statement)
+- Never use against unauthorized targets, and never exceed the authorized scope
+- Report critical findings to the client immediately and follow responsible disclosure
+- Anonymize real target details in every report (IP / hostname / domain / credential placeholders)
 
-## 参考资料
+## References
 
-- 详细 hook 调研：`references/hook-survey.md`
-- unhook / syscall 技术：`references/unhook-techniques.md`
-- ETW / AMSI / 反取证：`references/telemetry-blinding.md`
-- MITRE ATT&CK T1562：<https://attack.mitre.org/techniques/T1562/>
+- Detailed hook survey: `references/hook-survey.md`
+- Unhook / syscall techniques: `references/unhook-techniques.md`
+- ETW / AMSI / anti-forensics: `references/telemetry-blinding.md`
+- MITRE ATT&CK T1562: <https://attack.mitre.org/techniques/T1562/>
 
+## Task-completion self-check (MUST pass before claiming completion)
 
-## 任务完成自检（声称完成前 MUST 通过）
-
-- [ ] 我是否执行了工作流中的每一步（而不是只阅读）？
-- [ ] 我是否基于 `tool-index` 使用了真实工具路径？
-- [ ] 我是否产出了可复现证据（命令/脚本/截图/报告）？
-- [ ] 我是否完成并回写了 RULES 要求的 Checklist 项？
+- [ ] Did I execute every workflow step (rather than only reading them)?
+- [ ] Did I use real tool paths from `tool-index`?
+- [ ] Did I produce reproducible evidence (commands/scripts/screenshots/report)?
+- [ ] Did I complete and write back the checklist items RULES requires?

@@ -1,30 +1,30 @@
-# MCP 任务编排模板
+# MCP Task Orchestration Template
 
 ```md
 ## Observe
-- 页面：
-- 目标请求：
-- initiator：
-- 可疑脚本：
+- Page:
+- Target request:
+- initiator:
+- Suspicious script:
 
 ## Capture
-- 采样方式：
-- 命中位置：
-- 关键入参：
-- 关键返回：
+- Sampling method:
+- Hit location:
+- Key arguments:
+- Key return:
 
 ## Rebuild
-- 入口函数：
-- 依赖脚本：
-- 环境缺口：
+- Entry function:
+- Dependent scripts:
+- Environment gap:
 
 ## Patch
-- first divergence：
-- 本次补丁：
-- 复测结果：
+- first divergence:
+- This patch:
+- Retest result:
 
 ## Output
-- 是否拿到参数：
-- 是否可稳定复现：
-- 剩余风险：
+- Parameters obtained:
+- Reliably reproducible:
+- Remaining risk:
 ```

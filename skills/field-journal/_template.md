@@ -1,114 +1,114 @@
-# [日期] [项目简称]
+# [date] [project short name]
 
-## 场景分类
-<!-- APK逆向 / JS签名 / 二进制分析 / 渗透测试 / CTF / 抓包分析 / 其他 -->
+## Scenario category
+<!-- APK reverse / JS signing / binary analysis / pentest / CTF / packet capture analysis / other -->
 
-## 目标概述
-<!-- 一句话说明在干什么 -->
+## Target overview
+<!-- One sentence on what this is about -->
 
-## Scope 摘要（脱敏）
-<!-- auth.basis / network_profile.mode / in_scope 类型（勿写真实域名/IP） -->
+## Scope summary (sanitized)
+<!-- auth.basis / network_profile.mode / in_scope types (do not write real domains/IPs) -->
 - auth_basis:
 - network_profile:
 - asset_types: []
 
-## 角色
-<!-- lead / cie / cpe / cre / … 见 skills/ops/role-map.md -->
+## Roles
+<!-- lead / cie / cpe / cre / … see skills/ops/role-map.md -->
 - lead_role: lead
 - specialists: []
 
-## 完整执行链路
-<!-- 从拿到目标到产出结果的完整步骤，包括走过的弯路 -->
+## Full execution chain
+<!-- The complete steps from receiving the target to producing results, including dead ends -->
 
 1. ...
 2. ...
 3. ...
 
-## Evidence 链摘要（脱敏）
-<!-- 最多 3 条：E-id + 命令模式 + 结论类型；完整证据在用户项目 -->
-<!-- 字段对齐 skills/case-review/scripts/review_case.py 契约（见下方说明） -->
-| E-id | severity | status | source_type | 可复用命令模式 | 关联 Finding |
+## Evidence chain summary (sanitized)
+<!-- At most 3 rows: E-id + command pattern + conclusion type; full evidence lives in the user's project -->
+<!-- Fields align with the skills/case-review/scripts/review_case.py contract (see the note below) -->
+| E-id | severity | status | source_type | Reusable command pattern | Linked Finding |
 |------|----------|--------|-------------|----------------|--------------|
 | E-001 | info | observed | command | `checksec --file=./pwn1` | F-001 |
 | E-002 | high | validated | command | `python3 exploit.py REMOTE` | F-001 |
 
-> **契约对齐（review_case.py）**：若本次 case 产出了独立证据目录（`evidence/E-xxx.md`），
-> 每条证据须满足 `skills/case-review/scripts/review_case.py` 的字段契约，否则 `--strict` 校验会 FAIL：
+> **Contract alignment (review_case.py)**: if this case produced a standalone evidence directory (`evidence/E-xxx.md`),
+> each evidence item must satisfy the field contract of `skills/case-review/scripts/review_case.py`, or `--strict` validation will FAIL:
 >
-> - 标题：`### E-xxx`（须与文件名一致，如 `E-001.md` → `### E-001`）
+> - Heading: `### E-xxx` (must match the file name, e.g. `E-001.md` → `### E-001`)
 > - `- severity:` ∈ critical / high / medium / low / info / n/a
 > - `- status:` ∈ observed / candidate / validated / false_positive / accepted_risk
-> - `- repro_command:` 必填（离线场景在 notes 中注明 offline/离线 可豁免）
-> - `- content_hash:` sha256 或 n/a；填 sha256 时配套 `- artifact_path:`（case 内相对路径）
-> - `- linked_workitem:` 可选，WI-xxx 必须真实存在
+> - `- repro_command:` required (offline scenarios may be exempted by noting offline in notes)
+> - `- content_hash:` sha256 or n/a; when sha256 is filled in, pair it with `- artifact_path:` (path relative to the case)
+> - `- linked_workitem:` optional; WI-xxx must actually exist
 >
-> 自检：`python skills/case-review/scripts/review_case.py <case_root> --verify-hashes --strict`
+> Self-check: `python skills/case-review/scripts/review_case.py <case_root> --verify-hashes --strict`
 
-## Finding / Path 摘要
+## Finding / Path summary
 - top_finding:
 - path_type: attack | callflow | solve
 - path_one_liner:
 
-## 踩坑记录
+## Pitfall log
 
-| 问题 | 原因 | 解决方案 | 耗时 |
+| Problem | Cause | Fix | Time spent |
 |------|------|---------|------|
 | ... | ... | ... | ... |
 
-## 工具链发现
-<!-- 用到了哪些工具，哪些好用，哪些有坑，版本兼容性问题 -->
+## Toolchain findings
+<!-- Which tools were used, which worked well, which had pitfalls, version compatibility issues -->
 
-## 关键代码/命令
+## Key code/commands
 
 ```
-<!-- 贴实际用到的关键命令、hook 脚本、解密逻辑 -->
+<!-- Paste the key commands, hook scripts, decryption logic actually used -->
 ```
 
-## 对本包的改进建议
-<!-- 路由是否准确？bootstrap 是否缺失？文档是否需要补充？新工具是否需要加入 manifest？ -->
+## Improvement suggestions for this package
+<!-- Is routing accurate? Is bootstrap missing anything? Do docs need additions? Should new tools be added to the manifest? -->
 
-## 可复用的模式/脚本片段
-<!-- 如果产出了可复用的 hook 脚本、解密逻辑、绕过方案，贴在这里 -->
+## Reusable patterns/script snippets
+<!-- If reusable hook scripts, decryption logic, or bypass approaches were produced, paste them here -->
 
-## 进化动作
-<!-- 本次回写后实际执行了哪些更新 -->
-- [ ] 更新了路由矩阵
-- [ ] 更新了 tool-index
-- [ ] 更新了 bootstrap-manifest
-- [ ] 更新了子 skill 文档
-- [ ] 新增了 pitfalls 记录
-- [ ] 无需更新
+## Evolution actions
+<!-- Which updates were actually performed after this write-back -->
+- [ ] Updated the routing matrix
+- [ ] Updated tool-index
+- [ ] Updated bootstrap-manifest
+- [ ] Updated sub-skill docs
+- [ ] Added pitfalls entries
+- [ ] No update needed
 
-## 环境信息
-<!-- 记录当时的关键环境 -->
+## Environment info
+<!-- Record the key environment at the time -->
 - OS:
-- 工具版本:
-- 目标平台/版本:
+- Tool versions:
+- Target platform/version:
 
-## 脱敏要求
+## Sanitization requirements
 
-> **本文件可能随仓库同步到远程，必须脱敏。完整规范见 [`anonymization.md`](anonymization.md)（占位符总表 + 自动检测脚本）。**
+> **This file may be synced to a remote with the repo, so it MUST be sanitized. Full spec in [`anonymization.md`](anonymization.md) (placeholder table + automated detection script).**
 
-- 目标域名/IP：用 `{target_domain}` / `{target_ip}` 替代（详见 `anonymization.md`）
-- 真实 URL 路径：保留结构，替换域名
-- Token/Cookie/密码/JWT/API key：用 `{token}` / `{password}` / `{api_key}` 占位
-- 用户名/手机号/邮箱：用 `{username}` / `{phone}` / `{user_email}` 占位
-- 内部 IP/端口：内网 IP 段保留前两段（`10.0.x.x`）
-- 漏洞 payload：可保留技术内容，但替换目标特征参数（如 `?id={user_id}`）
+- Target domain/IP: replace with `{target_domain}` / `{target_ip}` (see `anonymization.md`)
+- Real URL paths: keep the structure, replace the domain
+- Token/Cookie/password/JWT/API key: use `{token}` / `{password}` / `{api_key}` placeholders
+- Username/phone/email: use `{username}` / `{phone}` / `{user_email}` placeholders
+- Internal IP/port: keep the first two octets of internal ranges (`10.0.x.x`)
+- Vulnerability payloads: technical content may be kept, but replace target-identifying parameters (e.g. `?id={user_id}`)
 
-提交前对照 `anonymization.md` 末尾的 **Field-Journal 必查项 checklist** 跑一遍正则扫描。
+Before committing, run the regex scan against the **Field-Journal mandatory checklist** at the end of `anonymization.md`.
 
-如果是私有仓库且确认不会公开，可以放宽以上限制，但仍建议脱敏。
+If the repo is private and confirmed never to be published, the above restrictions may be relaxed, but sanitization is still recommended.
 
-## 索引同步（提交前最后一步）
+## Index sync (last step before committing)
 
-写完本日志后，必须同步更新 `_index.md`：
+After writing this journal, you MUST sync `_index.md`:
 
-1. 在「按场景分类」对应小节新增一行（含日期、关键词）
-2. 在「高频成功模式（按技术）」对应技术下追加本文件名
-3. 在「实体倒排（按目标特征）」对应实体下追加本文件名
-4. 更新「累计统计」的总数与"最近更新"日期
+1. Add a row to the matching subsection under "by scenario category" (with date and keywords)
+2. Append this file name under the matching technology in "high-frequency success patterns (by technique)"
+3. Append this file name under the matching entity in "entity inverted index (by target characteristics)"
+4. Update the totals in "cumulative stats" and the "last updated" date
 
 ---
-<!-- [进化统计] 本包累计完成项目: N | 本次新增模式: X | 本次修复工具链问题: Y -->
-<!-- [社区贡献] 完成后询问用户是否 PR 到主仓库。流程见 CONTRIBUTE-BACK.md -->
+<!-- [evolution stats] Projects completed in this package: N | New patterns this time: X | Toolchain issues fixed this time: Y -->
+<!-- [community contribution] After finishing, ask the user whether to PR this to the main repo. Process in CONTRIBUTE-BACK.md -->

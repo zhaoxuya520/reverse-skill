@@ -1,48 +1,48 @@
-# [种子] PCAP 自定义二进制协议逆向
+# [seed] PCAP custom binary protocol reverse
 
-## 场景分类
-抓包分析 / 协议逆向
+## Scenario category
+Packet capture analysis / protocol reverse
 
-## 目标概述
-某 IoT 设备/桌面客户端走 TCP 自定义二进制协议（非 HTTP），抓到一段 PCAP，需要还原帧结构、字段含义、加密层（如有），并写一个本地 client/server 复现。
+## Target overview
+An IoT device / desktop client speaks a custom TCP binary protocol (not HTTP). A PCAP segment has been captured; you need to recover the frame structure, field meanings, and encryption layer (if any), and write a local client/server reproduction.
 
-## 完整执行链路
+## Full execution chain
 
-1. Wireshark 打开 PCAP，先做基础统计
-   - `Statistics → Conversations` 看 IP/端口对
-   - `Statistics → I/O Graphs` 看数据节奏
-2. 找出真正的应用层流（剥掉 TLS 之类标准层）
-3. 在某条 TCP 流上 → `Follow → TCP Stream` → 切到 RAW 模式 → 导出
-4. 二进制级观察：每帧前几字节是不是固定 magic / 长度字段？
+1. Open the PCAP in Wireshark and start with basic statistics
+   - `Statistics → Conversations` to see IP/port pairs
+   - `Statistics → I/O Graphs` to see data pacing
+2. Identify the real application-layer stream (strip standard layers like TLS)
+3. On a given TCP stream → `Follow → TCP Stream` → switch to RAW mode → export
+4. Inspect at the byte level: are the first bytes of each frame a fixed magic / length field?
    ```bash
    xxd dump.bin | head -20
    ```
-5. 用 hex 模式找规律：固定头、长度、TLV、CRC
-6. 写 Python 解析器（struct + scapy）一帧一帧解
-7. 同步从二进制反编译反查协议字段（IDA / Ghidra 看 send/recv 周围 struct）
-8. 验证：自己起 client 发一帧 → 服务端响应一致
+5. Look for patterns in hex mode: fixed header, length, TLV, CRC
+6. Write a Python parser (struct + scapy) and decode frame by frame
+7. In parallel, cross-check protocol fields from the binary decompilation (IDA / Ghidra around send/recv structs)
+8. Verify: start your own client, send one frame → server response matches
 
-## 踩坑记录
+## Pitfall log
 
-| 问题 | 原因 | 解决方案 | 耗时 |
+| Problem | Cause | Fix | Time spent |
 |------|------|---------|------|
-| Wireshark 不识别协议，只显示 "Data" | 是私有协议，没有解析器 | 写 Wireshark Lua dissector 或 直接 Python 离线分析 | 30min |
-| 看起来无规律，每帧都不同 | 有压缩或加密层 | 用熵分析（`ent dump.bin`）判断是否加密；找 nonce/IV 字段 | 1h |
-| 长度字段算不对 | 长度可能是 little-endian / big-endian / 含/不含自身 | 找几条不同长度的帧，列方程组解出来 | 40min |
-| TLS 抓到但解不了 | 客户端不留 SSLKEYLOGFILE | 在客户端进程层 hook（Frida 抓 ssl_read/ssl_write）抓明文 | 1.5h |
-| 数据正确但服务端不响应 | 协议带递增的 seq / nonce，重放被拒 | 搞清楚 seq 计算方式（通常前一帧的 hash 或递增计数器） | 50min |
+| Wireshark does not recognize the protocol, only shows "Data" | Private protocol with no dissector | Write a Wireshark Lua dissector, or analyze offline directly in Python | 30min |
+| Looks random, every frame differs | There is a compression or encryption layer | Use entropy analysis (`ent dump.bin`) to determine encryption; look for nonce/IV fields | 1h |
+| Length field does not add up | Length may be little-endian / big-endian / inclusive or exclusive of itself | Take several frames of different lengths and solve the equations | 40min |
+| TLS captured but not decryptable | Client does not emit SSLKEYLOGFILE | Hook at the client process level (Frida on ssl_read/ssl_write) to capture plaintext | 1.5h |
+| Data correct but server does not respond | Protocol carries an incrementing seq / nonce; replays are rejected | Work out how seq is computed (usually the previous frame's hash or an incrementing counter) | 50min |
 
-## 工具链发现
+## Toolchain findings
 
-- **Wireshark Lua Dissector** 用 < 100 行就能把私有协议变成 Wireshark 可视化
-- **scapy** 写 Python parser 时定义 `Packet` 子类即可
-- **Kaitai Struct** 用 YAML 描述协议结构，能生成多语言 parser（Python/Java/C++/JS），适合长期复用
-- **NetworkMiner** 比 Wireshark 更适合"事后取证"（自动重组文件、识别凭证）
-- **ent / binwalk -E** 看熵，>7.5 几乎肯定加密
+- A **Wireshark Lua Dissector** can turn a private protocol into a Wireshark visualization in under 100 lines
+- With **scapy**, defining a `Packet` subclass is enough to write a Python parser
+- **Kaitai Struct** describes protocol structure in YAML and generates parsers for multiple languages (Python/Java/C++/JS), good for long-term reuse
+- **NetworkMiner** is better than Wireshark for post-hoc forensics (automatic file reassembly, credential identification)
+- **ent / binwalk -E** for entropy; above 7.5 is almost certainly encrypted
 
-## 关键代码/命令
+## Key code/commands
 
-scapy 自定义协议示例（TLV）：
+scapy custom protocol example (TLV):
 
 ```python
 from scapy.all import *
@@ -59,7 +59,7 @@ class MyMsg(Packet):
         XShortField("crc", 0),
     ]
 
-# 解析 PCAP
+# Parse the PCAP
 pkts = rdpcap('dump.pcap')
 for p in pkts:
     if TCP in p and p[TCP].dport == 9527 and p.payload:
@@ -67,7 +67,7 @@ for p in pkts:
         msg.show()
 ```
 
-Kaitai Struct YAML（长期项目首选）：
+Kaitai Struct YAML (preferred for long-term projects):
 
 ```yaml
 # myproto.ksy
@@ -91,43 +91,43 @@ seq:
     type: u2
 ```
 
-熵分析：
+Entropy analysis:
 
 ```bash
-binwalk -E dump.bin             # 熵图
-ent dump.bin                    # 数值
+binwalk -E dump.bin             # entropy plot
+ent dump.bin                    # numeric values
 ```
 
-## 对本包的改进建议
+## Improvement suggestions for this package
 
-- `reverse-engineering/platforms.md` 增加"自定义协议逆向 4 步法"章节
-- 新增 `reverse-engineering/references/kaitai-cheatsheet.md` 速查
-- bootstrap manifest 增加 scapy（pip）和 binwalk
+- Add a "custom protocol reverse 4-step method" chapter to `reverse-engineering/platforms.md`
+- Add `reverse-engineering/references/kaitai-cheatsheet.md` as a cheat sheet
+- Add scapy (pip) and binwalk to bootstrap manifest
 
-## 可复用的模式/脚本片段
+## Reusable patterns/script snippets
 
-**自定义协议逆向 4 步法**：
+**Custom protocol reverse 4-step method**:
 
 ```text
-1. 看节奏（I/O 图 + Conversations 找出会话边界）
-2. 找帧界（magic / length / 终止符）
-3. 拆字段（固定头、长度、payload、校验）
-4. 验加密（熵 + 找 nonce + 二进制反查 send 函数）
+1. Look at pacing (I/O graph + Conversations to find session boundaries)
+2. Find frame boundaries (magic / length / terminator)
+3. Decompose fields (fixed header, length, payload, checksum)
+4. Verify encryption (entropy + find nonce + binary cross-check of the send function)
 ```
 
-**找帧长度的小技巧**：
+**Trick for finding frame length**:
 
-把同流的所有 PSH 包导出 → 看每个 TCP segment 的总长度，看长度字段（位置 i, i+1, i+2 都试）是否能推出 segment 长度。
+Export all PSH packets on the same stream → look at each TCP segment's total length, and test whether the length field (try positions i, i+1, i+2) can derive the segment length.
 
-## 进化动作
-- [ ] reverse-engineering/platforms.md 增加协议逆向章节
-- [ ] bootstrap-manifest 加 scapy / binwalk
-- [ ] 增加 Kaitai Struct 速查
+## Evolution actions
+- [ ] Add a protocol reverse chapter to reverse-engineering/platforms.md
+- [ ] Add scapy / binwalk to bootstrap-manifest
+- [ ] Add a Kaitai Struct cheat sheet
 
-## 环境信息
-- Kali / Ubuntu，Wireshark 4.x, Python 3.10+, scapy 2.5
-- 目标协议: 自定义 TCP 二进制（含 TLV / 长度前缀）
-- 加密层: 视情况而定（常见 AES-CTR / ChaCha20）
+## Environment info
+- Kali / Ubuntu, Wireshark 4.x, Python 3.10+, scapy 2.5
+- Target protocol: custom TCP binary (with TLV / length prefix)
+- Encryption layer: depends (commonly AES-CTR / ChaCha20)
 
-## 脱敏要求
-本条目为种子数据，基于公开协议逆向方法编写，不涉及真实产品。
+## Sanitization requirements
+This entry is seed data written from public protocol reverse methods and involves no real product.

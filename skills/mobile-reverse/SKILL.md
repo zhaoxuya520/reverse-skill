@@ -4,147 +4,147 @@ description: Use for authorized Android or iOS application reverse engineering a
 ---
 # Mobile Reverse Engineering
 
-## ACTION REQUIRED（读完后立刻执行）
+## ACTION REQUIRED (execute immediately after reading)
 
-1. `NOW`: 读取 `../field-journal/precedent-reverse.md` — 确认本 skill 的操作是已授权的常规操作
-2. `NOW`: 确认当前任务是否命中本 skill 的适用范围
-3. `NEXT`: 读取 `../tool-index.md`，校验工具可用性和实际路径
-4. `NEXT`: 缺工具时调用 bootstrap，不要猜路径
-5. `ACT`: 进入"工作流"第一步并执行，不要停在确认状态
+1. `NOW`: read `../field-journal/precedent-reverse.md` — confirm that this skill's actions are authorized routine work
+2. `NOW`: confirm whether the current task falls inside this skill's scope
+3. `NEXT`: read `../tool-index.md` and verify tool availability and real paths
+4. `NEXT`: when a tool is missing, call bootstrap; never guess paths
+5. `ACT`: enter the first workflow step and execute it; do not stop at acknowledgment
 
-> Android + iOS 统一逆向方法论
-> Frida / Objection / OWASP MSTG / SSL Pinning Bypass
+> Unified Android + iOS reverse-engineering methodology
+> Frida / Objection / OWASP MSTG / SSL pinning bypass
 
-## 适用场景
+## Scope
 
-- Android APK 逆向与安全测试
-- iOS IPA 逆向与安全测试
-- 移动应用运行时动态插桩
-- SSL Pinning / Root 检测 / 越狱检测绕过
-- 移动端加密算法提取（AES/RSA/HMAC 密钥）
-- 移动应用渗透测试（OWASP MASTG）
-- 非 Root/越狱环境下的应用测试
+- Android APK reverse engineering and security testing
+- iOS IPA reverse engineering and security testing
+- Runtime instrumentation of mobile applications
+- SSL pinning / root detection / jailbreak detection bypass
+- Extracting mobile crypto (AES/RSA/HMAC keys)
+- Mobile application penetration testing (OWASP MASTG)
+- Testing apps on non-rooted / non-jailbroken devices
 
-## 四阶段工作流
+## Four-phase workflow
 
-### Phase 1: 信息收集
-
-```text
-Android：
-□ APK 获取（Google Play / APKMirror / adb pull）
-□ Manifest 分析: 权限、导出组件、Intent Filter、backup 标志
-□ androguard: androguard analyze APK → 组件/权限/签名
-□ APKLeaks: 硬编码 API Key / Token / Secret 扫描
-□ 加固检测: 是否加壳（360/腾讯/梆梆/爱加密）
-
-iOS：
-□ IPA 获取（App Store / ipatool / Apple Configurator）
-□ 解密 App Store 二进制: frida-ios-dump / Clutch（设备在线）；fairplay-decrypt（离线，需账号凭据）
-□ Info.plist 分析: ATS 配置、URL Scheme、Queries Schemes
-□ class-dump: 导出 ObjC 类结构
-□ 加固检测: 是否使用 Swift/ObjC 混淆
-```
-
-### Phase 2: 静态分析
+### Phase 1: information gathering
 
 ```text
-跨平台：
-□ JADX-GUI: APK → Java 源码（Android）
-□ Ghidra / Hopper: .so / Mach-O 反编译
-□ radare2 / Cutter: CLI 快速侦察
+Android:
+[ ] Obtain the APK (Google Play / APKMirror / adb pull)
+[ ] Manifest analysis: permissions, exported components, intent filters, backup flag
+[ ] androguard: androguard analyze APK -> components/permissions/signature
+[ ] APKLeaks: scan for hardcoded API keys / tokens / secrets
+[ ] Hardening detection: is it packed (360/Tencent/Bangcle/Ijiami)
 
-Android 专项：
-□ apktool d app.apk → smali 代码 + 资源
-□ dex2jar: DEX → JAR → JD-GUI
-□ smali/baksmali: Dalvik 字节码修改
-
-iOS 专项：
-□ class-dump: 导出 ObjC 头文件
-□ Swift 符号恢复: swift-demangle
-□ dsymutil: 调试符号提取
-□ otool -L: 查看动态库依赖
-□ jtool2: Mach-O 分析
+iOS:
+[ ] Obtain the IPA (App Store / ipatool / Apple Configurator)
+[ ] Decrypt the App Store binary: frida-ios-dump / Clutch (device online); fairplay-decrypt (offline, needs account credentials)
+[ ] Info.plist analysis: ATS configuration, URL schemes, query schemes
+[ ] class-dump: export ObjC class structure
+[ ] Hardening detection: is Swift/ObjC obfuscation in use
 ```
 
-### Phase 3: 动态分析
+### Phase 2: static analysis
 
 ```text
-Frida — 通用动态插桩：
-□ frida-ps -U: 列出设备进程
-□ frida-trace -U -i "open*" com.app: 追踪函数调用
-□ 自定义 Hook 脚本: 修改参数/返回值、调用私有方法
+Cross-platform:
+[ ] JADX-GUI: APK -> Java source (Android)
+[ ] Ghidra / Hopper: .so / Mach-O decompilation
+[ ] radare2 / Cutter: quick CLI recon
 
-Objection — Frida 增强层（无需写脚本）：
-□ objection -g "com.app" explore
-□ android root disable / ios jailbreak disable
-□ android sslpinning disable / ios sslpinning disable
-□ android keystore list / ios keychain dump
-□ env / ls / sqlite connect
+Android specifics:
+[ ] apktool d app.apk -> smali code + resources
+[ ] dex2jar: DEX -> JAR -> JD-GUI
+[ ] smali/baksmali: Dalvik bytecode modification
 
-Frida Gadget（免 Root/越狱）：
-□ 注入 frida-gadget.so / FridaGadget.dylib 到 APK/IPA
-□ 重新签名 → 安装 → 无需设备权限即可 Hook
-□ objection patchapk --source app.apk（全自动）
+iOS specifics:
+[ ] class-dump: export ObjC headers
+[ ] Swift symbol recovery: swift-demangle
+[ ] dsymutil: extract debug symbols
+[ ] otool -L: inspect dynamic library dependencies
+[ ] jtool2: Mach-O analysis
 ```
 
-### Phase 4: 网络分析
+### Phase 3: dynamic analysis
 
 ```text
-□ Burp Suite: 拦截 HTTP/HTTPS，修改请求/响应
-□ mitmproxy: 脚本化代理（Python API）
-□ Wireshark: PCAP 抓包分析
-□ 证书安装: Android 用户证书 → 系统证书（Magisk + MoveCert）
-□ SSL Pinning 绕过: Frida/Objection/Xposed/SSL Kill Switch 2
-□ WebSocket / gRPC 流量分析
+Frida — general instrumentation:
+[ ] frida-ps -U: list device processes
+[ ] frida-trace -U -i "open*" com.app: trace function calls
+[ ] Custom hook scripts: modify arguments/return values, call private methods
+
+Objection — Frida enhancement layer (no scripting needed):
+[ ] objection -g "com.app" explore
+[ ] android root disable / ios jailbreak disable
+[ ] android sslpinning disable / ios sslpinning disable
+[ ] android keystore list / ios keychain dump
+[ ] env / ls / sqlite connect
+
+Frida Gadget (no root/jailbreak needed):
+[ ] Inject frida-gadget.so / FridaGadget.dylib into the APK/IPA
+[ ] Re-sign -> install -> hook without device privileges
+[ ] objection patchapk --source app.apk (fully automatic)
 ```
 
-## 常见绕过速查
+### Phase 4: network analysis
 
-### SSL Pinning
+```text
+[ ] Burp Suite: intercept HTTP/HTTPS, modify requests/responses
+[ ] mitmproxy: scriptable proxy (Python API)
+[ ] Wireshark: PCAP capture analysis
+[ ] Certificate install: Android user cert -> system cert (Magisk + MoveCert)
+[ ] SSL pinning bypass: Frida/Objection/Xposed/SSL Kill Switch 2
+[ ] WebSocket / gRPC traffic analysis
+```
+
+## Common bypass quick reference
+
+### SSL pinning
 
 ```bash
-# Objection（最简）
+# Objection (simplest)
 objection -g "com.app" explore
 android sslpinning disable
 
-# Frida 通用脚本
+# Frida generic script
 frida -U -l ssl_pinning_bypass.js -f com.app
 
-# Xposed（Android）
-TrustMeAlready 模块 → 全局禁用证书校验
+# Xposed (Android)
+TrustMeAlready module -> disable certificate validation globally
 ```
 
-### Root / 越狱检测
+### Root / jailbreak detection
 
 ```bash
 # Objection
 android root disable
 ios jailbreak disable
 
-# Frida 自定义（多层检测）
+# Frida custom (multi-layer detection)
 Java.perform(function() {
     var RootBeer = Java.use("com.scottyab.rootbeer.RootBeer");
     RootBeer.isRooted.implementation = function() { return false; };
-    // 额外绕过: Magisk su 检测、frida-server 检测、/proc/self/maps 检测
+    // Extra bypasses: Magisk su detection, frida-server detection, /proc/self/maps detection
 });
 ```
 
-### 反调试
+### Anti-debugging
 
 ```bash
 # Android
 frida -U -l anti_debug_bypass.js -f com.app
-# 绕过: ptrace(TracerPid)、/proc/self/status、isDebuggerConnected()
+# Bypass: ptrace(TracerPid), /proc/self/status, isDebuggerConnected()
 
 # iOS
-# 绕过: PT_DENY_ATTACH、sysctl CTL_KERN/KERN_PROC/KERN_PROC_PID
+# Bypass: PT_DENY_ATTACH, sysctl CTL_KERN/KERN_PROC/KERN_PROC_PID
 frida -U -l ios_anti_debug.js -f com.app
 ```
 
-## 移动端加密提取
+## Mobile crypto extraction
 
 ```javascript
-// Android — Hook Cipher.getInstance 获取密钥+算法
+// Android — hook Cipher.getInstance to capture the key and algorithm
 Java.perform(function() {
     var Cipher = Java.use("javax.crypto.Cipher");
     Cipher.getInstance.overload('java.lang.String').implementation = function(algo) {
@@ -157,7 +157,7 @@ Java.perform(function() {
     };
 });
 
-// iOS — Hook CCCrypt
+// iOS — hook CCCrypt
 Interceptor.attach(Module.findExportByName("libcommonCrypto.dylib", "CCCrypt"), {
     onEnter: function(args) {
         console.log("CCCrypt op: " + args[0] + " alg: " + args[1]);
@@ -166,36 +166,35 @@ Interceptor.attach(Module.findExportByName("libcommonCrypto.dylib", "CCCrypt"), 
 });
 ```
 
-## 工具链
+## Toolchain
 
-| 工具 | 平台 | 用途 |
-|------|:--:|------|
-| JADX-GUI | A | Java 反编译 |
-| apktool | A | APK 解包/重建 |
-| Ghidra | A+I | 多架构反编译 |
-| Hopper | I | iOS 专用反汇编 |
-| Frida | A+I | 动态插桩 |
-| Objection | A+I | Frida REPL 增强 |
-| MobSF | A+I | 自动化 SAST+DAST |
-| class-dump | I | ObjC 类导出 |
-| frida-ios-dump | I | IPA 解密（设备在线） |
-| fairplay-decrypt | I | IPA 离线解密（16B 账号凭据，见 references/ios-reverse-guide.md） |
-| jtool2 | I | Mach-O 分析 |
-| Burp Suite | A+I | HTTP 拦截 |
-| mitmproxy | A+I | 脚本化代理 |
+| Tool | Platform | Purpose |
+|------|:--:|---------|
+| JADX-GUI | A | Java decompilation |
+| apktool | A | APK unpacking/rebuild |
+| Ghidra | A+I | Multi-architecture decompilation |
+| Hopper | I | iOS-specific disassembly |
+| Frida | A+I | Dynamic instrumentation |
+| Objection | A+I | Frida REPL enhancement |
+| MobSF | A+I | Automated SAST+DAST |
+| class-dump | I | ObjC class export |
+| frida-ios-dump | I | IPA decryption (device online) |
+| fairplay-decrypt | I | Offline IPA decryption (16-byte account credential; see references/ios-reverse-guide.md) |
+| jtool2 | I | Mach-O analysis |
+| Burp Suite | A+I | HTTP interception |
+| mitmproxy | A+I | Scriptable proxy |
 
-> A=Android, I=iOS
+> A = Android, I = iOS
 
-## 参考
+## References
 
-- `references/frida-objection-deep.md` — Frida + Objection 深度用法
-- `references/ios-reverse-guide.md` — iOS 逆向专项
-- `references/anti-detection-bypass.md` — Root/越狱/反调试/SSL Pinning 绕过
+- `references/frida-objection-deep.md` — in-depth Frida + Objection usage
+- `references/ios-reverse-guide.md` — iOS reverse-engineering specifics
+- `references/anti-detection-bypass.md` — root/jailbreak/anti-debug/SSL pinning bypass
 
+## Task-completion self-check (MUST pass before claiming completion)
 
-## 任务完成自检（声称完成前 MUST 通过）
-
-- [ ] 我是否执行了工作流中的每一步（而不是只阅读）？
-- [ ] 我是否基于 `tool-index` 使用了真实工具路径？
-- [ ] 我是否产出了可复现证据（命令/脚本/截图/报告）？
-- [ ] 我是否完成并回写了 RULES 要求的 Checklist 项？
+- [ ] Did I execute every workflow step (rather than only reading them)?
+- [ ] Did I use real tool paths from `tool-index`?
+- [ ] Did I produce reproducible evidence (commands/scripts/screenshots/report)?
+- [ ] Did I complete and write back the checklist items RULES requires?

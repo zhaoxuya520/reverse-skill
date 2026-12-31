@@ -1,6 +1,6 @@
-# iOS 逆向工程专项
+# iOS Reverse Engineering Guide
 
-## IPA 获取与解密
+## Obtaining and Decrypting IPAs
 
 ```bash
 # 从 App Store 下载
@@ -24,11 +24,11 @@ Clutch -d 1  # 解密第 1 个
 DYLD_INSERT_LIBRARIES=dumpdecrypted.dylib /path/to/App
 ```
 
-### 离线解密：fairplay-decrypt（16 字节账号凭据）
+### Offline decryption: fairplay-decrypt (16-byte account credential)
 
-来源 <https://github.com/EthanArbuckle/fairplay-decrypt>，装在 `~/Developer/fairplay-decrypt`（Tom-MacM5 与 M4-32G-001 均已构建并自检通过）。
+Source <https://github.com/EthanArbuckle/fairplay-decrypt>, installed at `~/Developer/fairplay-decrypt` (built and self-checked on both Tom-MacM5 and M4-32G-001).
 
-与 frida-ios-dump / Clutch 的区别：那两个**必须在越狱设备上跑、必须在设备上装载目标 App**；fairplay-decrypt 是**离线解包**，只要拿到该 App Store 账号的 16 字节 FairPlay 凭据，就能在 macOS/Linux 上直接解一个加密 IPA，不需要设备在场，也不用装载目标 App。
+Difference from frida-ios-dump / Clutch: those two **must run on a jailbroken device and must load the target app on the device**; fairplay-decrypt performs **offline unpacking** — given the 16-byte FairPlay credential for that App Store account, it can decrypt an encrypted IPA directly on macOS/Linux, with no device present and no need to load the target app.
 
 ```bash
 cd ~/Developer/fairplay-decrypt
@@ -42,23 +42,23 @@ make transform                     # 只编 C 变换器；make all 在只有 Com
   --credential /path/to/credential.bin
 ```
 
-要点：
+Key points:
 
-- `credential.bin` 恰好 16 字节，对应**拥有该 App 的账号**，一个账号一份，跨 App 复用。
-- 输出路径必须不存在，工具拒绝覆盖；输入输出不能同一个文件。
-- 支持 SUPF v3/v5、SINF `priv` 448 字节与 440 字节（440 必须末 8 字节全零）、加密 arm64 slice。
-- `decrypt.py` 靠同目录的 `transform`（C 变换器）+ `transform_const_data.bin` 跑页密钥派生，**这两个必须在项目根**，缺了报 `build transform executable and keep constant-data file`。
-- 能解的是加密段（`cryptid` 非 0）的 arm64 页；已经是 cryptid=0 的二进制会被跳过，全部跳过时报 `no encrypted arm64 binaries`。
+- `credential.bin` is exactly 16 bytes, corresponding to **the account that owns the app** — one per account, reusable across apps.
+- The output path must not exist; the tool refuses to overwrite. Input and output must not be the same file.
+- Supports SUPF v3/v5, SINF `priv` of 448 bytes and 440 bytes (440 must have its last 8 bytes all zero), and encrypted arm64 slices.
+- `decrypt.py` runs page key derivation via `transform` (the C transformer) and `transform_const_data.bin` in the same directory; **both must be in the project root** — if missing it errors with `build transform executable and keep constant-data file`.
+- It decrypts arm64 pages in encrypted segments (`cryptid` non-zero); binaries already at cryptid=0 are skipped, and if all are skipped it errors with `no encrypted arm64 binaries`.
 
-凭据获取（`credential-retrieval/`）需要**一台已配对、可 root SSH 的越狱设备**，外加 `idevice_id`、`iproxy`：
+Credential retrieval (`credential-retrieval/`) requires **a paired jailbroken device with root SSH access**, plus `idevice_id` and `iproxy`:
 
 ```bash
 python3 credential-retrieval/retrieve.py --output-dir /path/to/new-dir   # 产出 credential.bin
 ```
 
-该子模块要用 `xcrun --sdk iphoneos` 编 iOS 目标，**必须装完整 Xcode + `ldid`**（只有 CommandLineTools 时会 `CommonCrypto/CommonCryptor.h not found`；Tom-MacM5 与 M4-32G-001 目前都是这种状态，所以两台的 `make all` 会失败，`make transform` 正常）。所以：**解密随时可用，取凭据要有完整 Xcode + 越狱设备**。凭据在别处拿到的，直接喂 `--credential` 即可。
+This submodule must build its iOS target with `xcrun --sdk iphoneos`, so **a full Xcode + `ldid` installation is required** (with only CommandLineTools you get `CommonCrypto/CommonCryptor.h not found`; both Tom-MacM5 and M4-32G-001 are currently in that state, so `make all` fails on both while `make transform` works). In short: **decryption is always available; credential retrieval needs a full Xcode + jailbroken device**. If you obtained the credential elsewhere, just pass it via `--credential`.
 
-## Mach-O 分析
+## Mach-O Analysis
 
 ```bash
 # 基本信息
@@ -81,7 +81,7 @@ class-dump -H TargetBinary -o headers/
 # 导出 ObjC 类及方法声明到 headers/ 目录
 ```
 
-## Objective-C 运行时分析
+## Objective-C Runtime Analysis
 
 ```text
 消息传递机制：
@@ -119,7 +119,7 @@ var str = NSString.stringWithString_("test");
 console.log(str.UTF8String());
 ```
 
-## Swift 逆向
+## Swift Reverse Engineering
 
 ```text
 Swift 名称修饰（Name Mangling）：
@@ -136,7 +136,7 @@ $s10ModuleName5ClassC6method3argSi_tF
 工具: swift-demangle, Hopper (自动还原)
 ```
 
-## 越狱检测绕过
+## Jailbreak Detection Bypass
 
 ```text
 检测方法分类：
@@ -166,7 +166,7 @@ $s10ModuleName5ClassC6method3argSi_tF
    → Hook sysctl → 清空 p_flag P_TRACED 位
 ```
 
-### Frida 统一绕过脚本
+### Unified Frida Bypass Script
 
 ```javascript
 // 文件检测绕过
@@ -195,17 +195,17 @@ Interceptor.attach(_dyld_get_image_count, {
 });
 ```
 
-## 关键防护绕过清单
+## Key Protection Bypass Checklist
 
-| 防护 | iOS 绕过方法 |
+| Protection | iOS bypass method |
 |------|-------------|
-| App Store 加密 | frida-ios-dump / Clutch（设备在线）/ fairplay-decrypt（离线，需账号凭据） |
+| App Store encryption | frida-ios-dump / Clutch (device online) / fairplay-decrypt (offline, requires account credential) |
 | SSL Pinning | Objection `ios sslpinning disable` / SSL Kill Switch 2 |
-| 越狱检测 | Objection `ios jailbreak disable` / 自定义 Frida Hook |
-| 反调试 (PT_DENY_ATTACH) | Frida 启动后注入 / debugserver |
-| 完整性校验 | Hook MAC 检查 / 代码签名验证 |
-| 反注入 | 修改 Mach-O 去除 __RESTRICT 段 |
-| Swift 混淆 | swift-demangle + LLM 辅助语义恢复 |
-| 屏幕截图防护 | Hook UIScreen.mainScreen.snapshotViewAfterScreenUpdates |
+| Jailbreak detection | Objection `ios jailbreak disable` / custom Frida hook |
+| Anti-debugging (PT_DENY_ATTACH) | Inject after Frida starts / debugserver |
+| Integrity checks | Hook MAC check / code signature verification |
+| Anti-injection | Modify the Mach-O to remove the __RESTRICT segment |
+| Swift obfuscation | swift-demangle + LLM-assisted semantic recovery |
+| Screenshot protection | Hook UIScreen.mainScreen.snapshotViewAfterScreenUpdates |
 
 Source: OWASP MSTG, frida-ios-dump, The iPhone Wiki

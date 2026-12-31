@@ -1,16 +1,16 @@
-# Cloud / K8s 检查清单（精简）
+# Cloud / K8s checklist (condensed)
 
 ## IMDS
-- [ ] SSRF 是否可达 169.254.169.254
-- [ ] 是否强制 IMDSv2
-- [ ] 返回的 IAM 角色权限面
+- [ ] Is 169.254.169.254 reachable through SSRF
+- [ ] Is IMDSv2 enforced
+- [ ] Permission surface of the IAM role returned
 
-## K8s 高危
-- [ ] cluster-admin 绑定过多
-- [ ] secrets 明文环境变量
-- [ ] privileged + hostPID/hostPath 组合
-- [ ] 匿名 auth / insecure apiserver 端口
+## K8s high risk
+- [ ] Excessive cluster-admin bindings
+- [ ] Secrets in plaintext environment variables
+- [ ] privileged + hostPID/hostPath combinations
+- [ ] Anonymous auth / insecure apiserver port
 
-## 容器
-- [ ] 以 root 运行
-- [ ] 可加载内核模块 / docker.sock 挂载
+## Containers
+- [ ] Runs as root
+- [ ] Can load kernel modules / docker.sock is mounted

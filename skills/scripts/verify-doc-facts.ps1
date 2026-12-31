@@ -37,8 +37,8 @@ function Get-ListLine([string]$Text, [string]$Marker) {
   $lines = $Text -split "`r?`n"
   for ($i = 0; $i -lt $lines.Count; $i++) {
     if ($lines[$i] -match [regex]::Escape($Marker)) {
-      $inline = [regex]::Match($lines[$i], '）：(.+?)\s*$')
-      if ($inline.Success) { return $inline.Groups[1].Value }
+      $inline = [regex]::Match($lines[$i], '(?::|）：)\s*(\S.*?)\s*$')
+      if ($inline.Success -and $inline.Groups[1].Value.Trim()) { return $inline.Groups[1].Value }
       if ($i + 1 -lt $lines.Count) { return $lines[$i + 1] }
     }
   }
@@ -57,13 +57,13 @@ $rulesZh = Get-Content (Join-Path $Root 'RULES_zh.md') -Raw -Encoding UTF8
 $skillMd = Get-Content (Join-Path $Root 'skills\SKILL.md') -Raw -Encoding UTF8
 
 $enList = Get-ListLine $rulesEn 'Supported capability names'
-$zhList = Get-ListLine $rulesZh '支持的能力名'
-$skList = Get-ListLine $skillMd '支持的能力'
+$zhList = Get-ListLine $rulesZh 'Supported capability names'
+$skList = Get-ListLine $skillMd 'Supported capabilities'
 
 Check 'RULES.md capability list' (Test-ListHasAll $enList $capNames) "expected $($capNames.Count) capabilities: $($capNames -join ', ')"
 Check 'RULES_zh.md capability list' (Test-ListHasAll $zhList $capNames) "expected $($capNames.Count) capabilities"
 Check 'SKILL.md capability list' (Test-ListHasAll $skList $capNames) "expected $($capNames.Count) capabilities"
-Check 'RULES_zh.md count text' ($rulesZh.Contains("共 $($capNames.Count) 项")) "expected 共 $($capNames.Count) 项"
+Check 'RULES_zh.md count text' ($rulesZh.Contains("$($capNames.Count) in total")) "expected '$($capNames.Count) in total'"
 
 # --- MCP ports from manifest servicePort / servicePortRange ---
 foreach ($c in $manifest.capabilities) {
@@ -80,7 +80,7 @@ foreach ($c in $manifest.capabilities) {
 
 # --- Burp tool count ---
 Check 'RULES.md burp tool count' ($rulesEn.Contains("$burpCount-tool")) "expected '$burpCount-tool' in RULES.md"
-Check 'RULES_zh.md burp tool count' ($rulesZh.Contains("$burpCount 工具全控制")) "expected '$burpCount 工具全控制' in RULES_zh.md"
+Check 'RULES_zh.md burp tool count' ($rulesZh.Contains("$burpCount-tool")) "expected '$burpCount-tool' in RULES_zh.md"
 
 # --- Routing benchmark case count (derived, not hardcoded) ---
 $bmPath = Join-Path $Root 'skills\tests\routing-benchmark.json'
@@ -93,8 +93,8 @@ $readmeZh = Get-Content (Join-Path $Root 'README_zh.md') -Raw -Encoding UTF8
 $relCheck = Get-Content (Join-Path $Root 'docs\RELEASE-CHECKLIST.md') -Raw -Encoding UTF8
 
 Check 'README.md case count' ($readmeEn.Contains("$caseCount cases") -and $readmeEn.Contains("$caseCount benchmark cases") -and $readmeEn.Contains("$caseCount (hint")) "expected '$caseCount cases' / '$caseCount benchmark cases' / '$caseCount (hint' in README.md"
-Check 'README_zh.md case count' ($readmeZh.Contains("$caseCount 条用例") -and $readmeZh.Contains("$caseCount 条路由回归基准") -and $readmeZh.Contains("（$caseCount 条）")) "expected $caseCount 条用例 / $caseCount 条路由回归基准 / （$caseCount 条） in README_zh.md"
-Check 'RELEASE-CHECKLIST case count' ($relCheck.Contains("routing $caseCount 基准")) "expected 'routing $caseCount 基准' in docs/RELEASE-CHECKLIST.md"
+Check 'README_zh.md case count' ($readmeZh.Contains("$caseCount cases") -and $readmeZh.Contains("$caseCount benchmark cases")) "expected '$caseCount cases' / '$caseCount benchmark cases' in README_zh.md"
+Check 'RELEASE-CHECKLIST case count' ($relCheck.Contains("routing $caseCount baseline")) "expected 'routing $caseCount baseline' in docs/RELEASE-CHECKLIST.md"
 
 Write-Host "verify-doc-facts: $fail failure(s)"
 if ($fail -gt 0) { exit 1 }

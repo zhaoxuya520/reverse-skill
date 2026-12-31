@@ -1,102 +1,102 @@
-# [种子] IoT 路由器固件提取 + UART 串口拿 root
+# [seed] IoT router firmware extraction + UART serial root
 
-## 场景分类
-固件 / IoT 安全
+## Scenario category
+Firmware / IoT security
 
-## 目标概述
-一台中低端家用路由器，从厂商网站拿到 firmware bin，用 binwalk 提取 squashfs，再用串口接到设备 UART 拿到 root shell，分析其 Web 管理界面与启动脚本。
+## Target overview
+A mid/low-end home router: get the firmware bin from the vendor site, extract squashfs with binwalk, then attach a serial adapter to the device UART to get a root shell, and analyze its web admin UI and boot scripts.
 
-## 完整执行链路
+## Full execution chain
 
-### 第 1 部分：固件分析
+### Part 1: firmware analysis
 
-1. 下载固件文件（厂商官网 / OpenWRT / 自己 dump 闪存）
-2. 基础识别
+1. Download the firmware file (vendor site / OpenWRT / dump the flash yourself)
+2. Basic identification
    ```bash
    file firmware.bin
-   binwalk firmware.bin                    # 看到 LZMA / SquashFS / U-Boot
-   binwalk -E firmware.bin                 # 熵图判断有无加密
+   binwalk firmware.bin                    # see LZMA / SquashFS / U-Boot
+   binwalk -E firmware.bin                 # entropy plot to judge encryption
    ```
-3. 提取
+3. Extract
    ```bash
    binwalk -e firmware.bin
    cd _firmware.bin.extracted/squashfs-root
    ```
-4. 静态分析关键点
+4. Key static-analysis points
    ```bash
-   find . -name 'shadow' -exec cat {} \;          # 默认密码 hash
-   find . -name '*.cgi' -o -name 'lighttpd*'      # Web 服务
-   find . -name 'rcS' -o -name 'init.d'           # 启动脚本
-   grep -r 'telnetd\|busybox' .                   # 可疑后门
+   find . -name 'shadow' -exec cat {} \;          # default password hashes
+   find . -name '*.cgi' -o -name 'lighttpd*'      # web service
+   find . -name 'rcS' -o -name 'init.d'           # boot scripts
+   grep -r 'telnetd\|busybox' .                   # suspicious backdoors
    strings $(find . -name 'httpd') | grep -i 'admin\|debug\|backdoor'
    ```
-5. 拿到 `/etc/shadow` 离线破：
+5. Got `/etc/shadow`, crack offline:
    ```bash
    john --wordlist=rockyou.txt shadow
    ```
 
-### 第 2 部分：硬件 UART
+### Part 2: hardware UART
 
-1. 拆机看 PCB → 找 4 针 / 6 针未占的接口（通常未焊或焊有针脚）
-2. 用万用表识别
-   - GND（连接地铜片）
-   - VCC（3.3V，启动时稳定）
-   - TX（启动时电平跳变较多，向 UART → PC 方向输出）
-   - RX（启动时基本不变）
-3. 接 USB-TTL 转换器（CP2102 / FT232）
-   - 路由 TX → USB-TTL RX
-   - 路由 RX → USB-TTL TX
-   - 路由 GND → USB-TTL GND
-   - **不接 VCC**（设备自供电）
-4. 在主机上开串口监听
+1. Open the case and inspect the PCB → find unpopulated 4-pin / 6-pin headers (usually unpopulated or with pins soldered)
+2. Identify with a multimeter
+   - GND (connected to the ground plane)
+   - VCC (3.3V, stable at boot)
+   - TX (level toggles a lot at boot; outputs toward UART → PC)
+   - RX (basically unchanged at boot)
+3. Connect a USB-TTL adapter (CP2102 / FT232)
+   - router TX → USB-TTL RX
+   - router RX → USB-TTL TX
+   - router GND → USB-TTL GND
+   - **do not connect VCC** (the device is self-powered)
+4. Open a serial listener on the host
    ```bash
    sudo screen /dev/ttyUSB0 115200
-   # 或：minicom / picocom
+   # or: minicom / picocom
    ```
-5. 上电启动 → 看 U-Boot 输出 → Linux 启动 → 通常进入 login 提示
-6. 尝试默认凭据 / 破出来的 shadow 密码 → 拿到 root shell
+5. Power on → watch U-Boot output → Linux boots → usually reaches a login prompt
+6. Try default credentials / the cracked shadow password → get a root shell
 
-## 踩坑记录
+## Pitfall log
 
-| 问题 | 原因 | 解决方案 | 耗时 |
+| Problem | Cause | Fix | Time spent |
 |------|------|---------|------|
-| binwalk 提取后是空目录 | 部分固件用了非标准格式（厂商私有头） | 用 `dd` 切片对照偏移手动提取，或 `unblob` 替代 binwalk | 1h |
-| binwalk -E 显示熵接近 1 | 整体加密 | 找到固件升级时的解密 key（通常硬编码在 OEM 工具里）| 数小时 |
-| UART 看不到任何字符 | 波特率不对 | 试 9600 / 38400 / 57600 / 115200 / 460800 / 921600 | 30min |
-| UART 看到字符但是乱码 | TX/RX 接反 / 电平不匹配 | 1) 互换 TX RX  2) 确认 USB-TTL 是 3.3V 而非 5V | 30min |
-| login 提示但无密码可用 | 没破出来 + 厂商默认密码已改 | U-Boot 阶段按键中断 → `setenv bootargs ${bootargs} init=/bin/sh` → 进单用户 | 1.5h |
-| U-Boot 没有按键中断响应 | 厂商关闭了 console / 改了 prompt | 在固件里找 `bootdelay`，物理短接 SPI flash 制造启动失败让 U-Boot 进交互 | 数小时 |
-| 进了 root 但 telnetd 不工作 | 镜像里没 dropbear/telnetd | mount usb 上拷一个 busybox-static 进去 | 1h |
+| binwalk extraction yields an empty directory | Some firmware uses a non-standard format (vendor-private header) | Manually extract with `dd` slices matched to offsets, or use `unblob` instead of binwalk | 1h |
+| binwalk -E shows entropy near 1 | Fully encrypted | Find the decryption key used during firmware upgrade (usually hardcoded in the OEM tool) | hours |
+| UART shows no characters at all | Wrong baud rate | Try 9600 / 38400 / 57600 / 115200 / 460800 / 921600 | 30min |
+| UART shows characters but they are garbled | TX/RX swapped / level mismatch | 1) Swap TX and RX  2) Confirm the USB-TTL is 3.3V, not 5V | 30min |
+| Login prompt but no usable password | Not cracked + vendor default changed | Interrupt during U-Boot with a keypress → `setenv bootargs ${bootargs} init=/bin/sh` → single-user | 1.5h |
+| U-Boot does not respond to keypress interruption | Vendor disabled the console / changed the prompt | Find `bootdelay` in the firmware; physically short the SPI flash to induce a boot failure so U-Boot enters interactive mode | hours |
+| Got root but telnetd does not work | Image lacks dropbear/telnetd | Mount USB and copy a busybox-static into it | 1h |
 
-## 工具链发现
+## Toolchain findings
 
-- **unblob** 比 binwalk 更强（自动识别更多格式，不会卡在私有头）
-- **firmware-mod-kit** 老牌但仍能用于解包/打包
-- **firmwalker** 自动扫提取后 squashfs 里的"敏感线索"（凭据/私钥/URL/二进制后门）
-- **EMBA** 是综合固件审计平台（自动化版 firmwalker + 二进制 CVE 扫描 + 模拟启动）
-- **FirmAE** 用 QEMU 模拟启动 IoT 固件，不需要真机就能动态分析 Web 界面
-- **ChirpStack USB-TTL** / **Bus Pirate** / **Tigard** 都行，便宜的 CP2102 也够
+- **unblob** is stronger than binwalk (recognizes more formats, does not get stuck on private headers)
+- **firmware-mod-kit** is old but still usable for unpacking/repacking
+- **firmwalker** automatically scans extracted squashfs for "sensitive leads" (credentials/private keys/URLs/binary backdoors)
+- **EMBA** is a comprehensive firmware audit platform (automated firmwalker + binary CVE scanning + emulated boot)
+- **FirmAE** boots IoT firmware under QEMU emulation, allowing dynamic web UI analysis without real hardware
+- **ChirpStack USB-TTL** / **Bus Pirate** / **Tigard** all work; a cheap CP2102 is enough
 
-## 关键代码/命令
+## Key code/commands
 
-固件审计一条龙：
+Firmware audit one-shot:
 
 ```bash
-# 1. 提取
+# 1. Extract
 unblob -k firmware.bin -o extracted/
 
-# 2. 跑 firmwalker
+# 2. Run firmwalker
 git clone https://github.com/craigz28/firmwalker
 ./firmwalker.sh extracted/squashfs-root
 
-# 3. 模拟启动（如果支持）
+# 3. Emulated boot (if supported)
 docker run -it --rm -v $(pwd):/firmware firmae:latest \
   /work/run.sh -d 1 /firmware/firmware.bin
 
-# 4. 已模拟起 Web → 用 nuclei / nikto / curl 直接扫
+# 4. Web emulated → scan directly with nuclei / nikto / curl
 ```
 
-UART 自动尝试常见波特率：
+Auto-try common UART baud rates:
 
 ```bash
 for baud in 9600 19200 38400 57600 115200 460800 921600; do
@@ -105,50 +105,50 @@ for baud in 9600 19200 38400 57600 115200 460800 921600; do
 done
 ```
 
-U-Boot 单用户 bypass 经典招：
+Classic U-Boot single-user bypass:
 
 ```text
-# U-Boot 阶段按键中断（一般是按住空格或 Ctrl+C）
+# Interrupt during U-Boot with a keypress (usually hold space or Ctrl+C)
 => setenv bootargs "console=ttyS0,115200 root=/dev/mtdblock2 rootfstype=squashfs init=/bin/sh"
 => saveenv
 => boot
-# 启动后直接进 sh，无需密码
+# Lands directly in sh after boot, no password
 ```
 
-## 对本包的改进建议
+## Improvement suggestions for this package
 
-- `reverse-engineering/platforms.md` 已含固件章节，建议拆出 `references/iot-firmware-cheatsheet.md`
-- 新增 `reverse-engineering/references/uart-debug.md` 涵盖 UART/JTAG/SWD 入门
-- bootstrap manifest 加入 unblob / firmwalker
+- `reverse-engineering/platforms.md` already has a firmware chapter; suggest splitting out `references/iot-firmware-cheatsheet.md`
+- Add `reverse-engineering/references/uart-debug.md` covering UART/JTAG/SWD basics
+- Add unblob / firmwalker to bootstrap manifest
 
-## 可复用的模式/脚本片段
+## Reusable patterns/script snippets
 
-**IoT 安全测试 4 阶段**：
+**IoT security testing in 4 phases**:
 
 ```text
-阶段 1 — 软件
-  · 厂商固件下载 + binwalk/unblob 提取
-  · firmwalker 跑一遍
-  · grep 默认凭据 / 私钥 / 后门字符串
-  · QEMU 模拟启动跑 Web 漏扫
+Phase 1 — Software
+  · Vendor firmware download + binwalk/unblob extraction
+  · Run firmwalker once
+  · grep for default credentials / private keys / backdoor strings
+  · QEMU-emulated boot to run a web vuln scan
 
-阶段 2 — 硬件
-  · 拆机找 UART/JTAG 焊点
-  · 万用表识别 GND/VCC/TX/RX
-  · USB-TTL 接线，确认电平 3.3V
+Phase 2 — Hardware
+  · Open the case, find UART/JTAG pads
+  · Identify GND/VCC/TX/RX with a multimeter
+  · Wire up USB-TTL, confirm 3.3V level
 
-阶段 3 — 调试
-  · screen/minicom 监听
-  · U-Boot 阶段中断进交互
-  · init=/bin/sh 单用户绕密码
+Phase 3 — Debugging
+  · screen/minicom monitoring
+  · Interrupt at U-Boot to enter interactive mode
+  · init=/bin/sh single-user to bypass the password
 
-阶段 4 — 利用
-  · 拿到 root → 看 /etc/shadow 离线破
-  · 看 Web 管理界面 CGI 二进制 → 找命令注入 / SSRF
-  · 看 UPnP / mDNS / 蓝牙广播逻辑
+Phase 4 — Exploitation
+  · Root obtained → crack /etc/shadow offline
+  · Inspect the web admin CGI binaries → find command injection / SSRF
+  · Inspect UPnP / mDNS / Bluetooth broadcast logic
 ```
 
-**默认凭据速查**（厂商常见）：
+**Default credential cheat sheet** (common vendors):
 
 ```text
 admin / admin
@@ -160,15 +160,15 @@ ubnt / ubnt          # Ubiquiti
 admin / 1234         # ZyXEL
 ```
 
-## 进化动作
-- [ ] 拆出 iot-firmware-cheatsheet.md
-- [ ] 新建 uart-debug.md
-- [ ] bootstrap-manifest 加入 unblob / firmwalker
+## Evolution actions
+- [ ] Split out iot-firmware-cheatsheet.md
+- [ ] Create uart-debug.md
+- [ ] Add unblob / firmwalker to bootstrap-manifest
 
-## 环境信息
-- Kali 2026.x（binwalk / unblob / squashfs-tools / firmwalker）
-- USB-TTL 转换器: CP2102 / FT232（3.3V 电平）
-- 目标: ARMv7 / MIPS 路由器（OpenWRT 衍生固件常见）
+## Environment info
+- Kali 2026.x (binwalk / unblob / squashfs-tools / firmwalker)
+- USB-TTL adapter: CP2102 / FT232 (3.3V level)
+- Target: ARMv7 / MIPS router (commonly OpenWRT-derived firmware)
 
-## 脱敏要求
-本条目为种子数据，基于公开 IoT 安全测试方法编写，不涉及任何真实厂商或型号。
+## Sanitization requirements
+This entry is seed data written from public IoT security testing methods and involves no real vendor or model.

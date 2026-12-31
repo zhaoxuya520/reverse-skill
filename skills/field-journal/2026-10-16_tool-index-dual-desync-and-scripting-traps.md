@@ -1,42 +1,42 @@
 ---
 name: tool-index-dual-desync-and-scripting-traps
-description: 工具索引 .md/.json 双份必须同步；PowerShell 5.1 给不存在属性赋值会整条回滚；换行符三连坑
+description: The tool index's .md/.json pair must be kept in sync; PowerShell 5.1 rolls back the whole try when assigning to a nonexistent property; a trio of newline traps
 metadata:
   type: project
 ---
 
-# 工具索引双份不同步 + 脚本化维护的四个坑
+# Tool index's two copies out of sync + four scripting-maintenance pitfalls
 
-**日期**: 2026-10-16
-**场景分类**: 其他（工具链维护 / 索引一致性）
-**目标**: 本地逆向技能包的工具索引
+**Date**: 2026-10-16
+**Scenario category**: Other (toolchain maintenance / index consistency)
+**Target**: the local reverse-skill package's tool index
 
-## 背景
+## Background
 
-把「不在 PATH 里的本地工具」（装在独立 venv 或专用目录）登记进工具索引时，
-写了个幂等脚本只改人类可读的那份 `.md`。事后核查发现：**机器可读的 `.json` 没同步**。
+When registering "local tools not on PATH" (installed in a separate venv or dedicated directory) into the tool index,
+an idempotent script was written that only modified the human-readable `.md`. A later check found: **the machine-readable `.json` was not synced**.
 
-## 缺陷 1：`.md` 与 `.json` 双份索引不同步（会误导读 json 的客户端）
+## Defect 1: `.md` and `.json` dual index out of sync (misleads JSON-reading clients)
 
-| 工具 | `tool-index.md` | `tool-index.json` |
+| Tool | `tool-index.md` | `tool-index.json` |
 |---|---|---|
-| 本地 JDK | `yes` | `available: false` |
-| 独立 venv 里的动态分析工具 | `yes` | `available: false` |
+| Local JDK | `yes` | `available: false` |
+| Dynamic analysis tool in a separate venv | `yes` | `available: false` |
 
-**为什么危险**：部分 Agent 会优先读**机器可读**的那份 ⇒ 判断「工具没装」⇒ 明明装好的能力被跳过。
-**修法**：改索引的脚本必须**同时更新两份**，并在末尾做一次一致性核对（逐工具比对 md 的 `yes/no`
-与 json 的 `available`）。
+**Why it is dangerous**: some Agents read the **machine-readable** copy first ⇒ conclude "the tool is not installed" ⇒ a properly installed capability gets skipped.
+**Fix**: the script that edits the index must **update both copies**, and end with a consistency check (compare each tool's `yes/no`
+in the md against `available` in the json).
 
-## 缺陷 2：PowerShell 5.1 给 PSCustomObject **不存在的属性**赋值 → 整条 try 回滚
+## Defect 2: PowerShell 5.1 assigning to a **nonexistent property** of a PSCustomObject → the whole try rolls back
 
-`ConvertFrom-Json` 产生的对象，若给它赋一个不存在的属性，PS 5.1 **直接抛错**
-（`在此对象上找不到属性…`），而且是在 `try` 里 ⇒ **整个同步回滚**。
+For an object produced by `ConvertFrom-Json`, assigning a nonexistent property makes PS 5.1 **throw directly**
+(`property cannot be found on this object…`), and inside a `try` ⇒ **the whole sync rolls back**.
 
-**极具误导性的表现**：同一批工具里，A、B 同步成功，C 失败。原因是 **C 同时在 `tools` 和
-`capabilities` 两个数组里**，而 `capabilities` 用的字段名不同（`tool_available` / `ready`，
-不是 `available`）⇒ 赋值时炸掉。
+**Highly misleading behavior**: in the same batch, A and B synced fine while C failed. The reason: **C is in both the `tools` and
+`capabilities` arrays**, and `capabilities` uses different field names (`tool_available` / `ready`,
+not `available`) ⇒ the assignment blew up.
 
-**修法**：赋值前先探测属性存在性（PS 5.1 安全写法）：
+**Fix**: probe for property existence before assigning (PS 5.1-safe form):
 
 ```powershell
 foreach ($c in $o.capabilities) {
@@ -46,53 +46,53 @@ foreach ($c in $o.capabilities) {
 }
 ```
 
-## 缺陷 3：换行符三连坑（同一份 patch 反复被搞坏）
+## Defect 3: a trio of newline traps (the same patch kept getting broken)
 
-| # | 场景 | 症状 | 修法 |
+| # | Scenario | Symptom | Fix |
 |---|------|------|------|
-| 1 | 用 Python **text mode** 读改写文件 | `git diff` 变成 **58 KB** 巨型补丁（整个文件都算改动） | **二进制读写**（`open(p,'rb')` / `open(p,'wb')`），不做换行转换 |
-| 2 | 用文件写入工具新建的源码文件是 **CRLF**，而项目全是 LF | 与项目其余文件不一致 | 写后校验并转 LF |
-| 3 | 全局 `core.autocrlf=true`，`git apply` 把目标文件转成 CRLF | 补丁应用后整个文件换行符被改 | `git -c core.autocrlf=false apply <patch>`，或干脆**手工改** |
+| 1 | Reading and rewriting a file with Python **text mode** | `git diff` becomes a **58 KB** giant patch (the whole file counts as changed) | **Binary read/write** (`open(p,'rb')` / `open(p,'wb')`), no newline conversion |
+| 2 | Source files created with a file-writing tool are **CRLF**, while the project is all LF | Inconsistent with the rest of the project | Validate after writing and convert to LF |
+| 3 | Global `core.autocrlf=true`; `git apply` converts the target file to CRLF | The whole file's newlines get changed after applying the patch | `git -c core.autocrlf=false apply <patch>`, or just **edit by hand** |
 
-**判据**：`git diff --stat` 显示的行数与你的实际改动量严重不符（如只改 5 行却报 550 行）
-⇒ 立刻怀疑换行符 / BOM，别怀疑 diff 工具。
+**Criterion**: if `git diff --stat` reports a line count wildly different from your actual change size (e.g. changed 5 lines but reports 550)
+⇒ suspect newlines / BOM immediately, not the diff tool.
 
-## 缺陷 4：`find -size -1k` 的语义陷阱（统计假阳性）
+## Defect 4: the semantics trap of `find -size -1k` (false-positive statistics)
 
-用 `find ... -size -1k` 统计「小于 1KB 的文件」得到的结果**只匹配 0 字节文件** —— 因为
-`-size` 按**块**计算且**向上取整**，146 B 的文件算 1 块，不满足 `< 1`。
+Counting "files smaller than 1KB" with `find ... -size -1k` returns **only 0-byte files** — because
+`-size` counts in **blocks** and **rounds up**; a 146 B file counts as 1 block and does not satisfy `< 1`.
 
-**修法**：用字节单位 `-size -1024c`。
-（本例中该错误让我一度得出「文档普遍很薄」的错误结论，实际是「总体有料、个别模块薄」。）
+**Fix**: use byte units, `-size -1024c`.
+(In this case that error led me to a wrong conclusion that "docs are generally thin", when actually it was "generally substantive, a few modules thin".)
 
-## 可复用的模式
+## Reusable patterns
 
-**索引/清单类产物，只要有多种格式，就必须有一个「一致性核对」步骤** ——
-且核对必须**逐项比对**，不能只看"两份文件都存在"。
+**Any index/manifest artifact with multiple formats must have a "consistency check" step** —
+and the check must compare **item by item**, not merely "both files exist".
 
-**改文件的脚本，读写都走二进制**，把换行符当作**需要显式保持的数据**，而不是运行时细节。
+**Scripts that modify files should read and write in binary**, treating newlines as **data that must be explicitly preserved**, not a runtime detail.
 
-## 对本包的改进建议
+## Improvement suggestions for this package
 
-- 若 `tool-index` 要同时供人和机器读，建议**只保留一份作为单一事实源**（如 json），
-  另一份由脚本生成 —— 双写必然漂移。
-- `refresh-tool-index` 建议支持「额外搜索路径」参数（如 `%USERPROFILE%\Tools\**`），
-  这样装在专用目录 / venv 里的工具不必依赖手工桥接。
+- If `tool-index` is to be read by both humans and machines, suggest **keeping only one copy as the single source of truth** (e.g. json),
+  and generating the other with a script — dual writes inevitably drift.
+- Suggest `refresh-tool-index` support an "extra search paths" parameter (e.g. `%USERPROFILE%\Tools\**`),
+  so tools installed in dedicated directories / venvs do not need manual bridging.
 
-## 进化动作
+## Evolution actions
 
-- [x] 更新了 tool-index（两份已一致）
-- [x] 新增了 pitfalls 记录
-- [ ] 更新了路由矩阵
-- [ ] 更新了 bootstrap-manifest
-- [ ] 更新了子 skill 文档
+- [x] Updated tool-index (both copies now consistent)
+- [x] Added pitfalls entries
+- [ ] Updated the routing matrix
+- [ ] Updated bootstrap-manifest
+- [ ] Updated sub-skill docs
 
-## 环境信息
+## Environment info
 
 - OS: Windows 10.0.22631
-- 工具版本: PowerShell 5.1 / Node 26 / Git 2.45
-- 目标平台/版本: 本地工具索引（md + json 双份）
+- Tool versions: PowerShell 5.1 / Node 26 / Git 2.45
+- Target platform/version: local tool index (md + json pair)
 
 ---
 
-<!-- [进化统计] 本次新增模式: 4（双索引漂移 / PS 赋值 / 换行符 / find 语义） | 本次修复工具链问题: 4 -->
+<!-- [evolution stats] New patterns this time: 4 (dual-index drift / PS assignment / newlines / find semantics) | Toolchain issues fixed this time: 4 -->
