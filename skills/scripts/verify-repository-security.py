@@ -41,6 +41,14 @@ PATTERNS = {
     "database-drop": re.compile(r"\bDROP\s+(?:DATABASE|TABLE)\b", re.I),
     "tcp-client-health-probe": re.compile(r"System\.Net\.Sockets\.TCPClient", re.I),
     "dev-tcp-port-probe": re.compile(r"/dev/tcp/"),
+    # JVM/Groovy command-execution sinks (reachable in .gradle build scripts
+    # and .java sources). The Groovy form requires a string/list-literal
+    # receiver so Python/JDBC cursor.execute(...) and a $commandLine variable
+    # do not match.
+    "groovy-command-execute": re.compile(r"""["'\]]\s*\.execute\s*\("""),
+    "jvm-runtime-exec": re.compile(r"Runtime\s*\.\s*getRuntime\s*\(\s*\)\s*\.\s*exec"),
+    "jvm-process-builder": re.compile(r"\bnew\s+ProcessBuilder\b"),
+    "gradle-exec-task": re.compile(r"(?m)(?:^|\s)exec\s*\{"),
 }
 ACTION_USE = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)", re.M)
 FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
