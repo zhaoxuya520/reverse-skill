@@ -44,6 +44,12 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# The hint is echoed verbatim into scope.md; a multi-line hint could forge
+# contract sections (## auth, ## signoff) ahead of the real ones, which
+# case-guard reads first-match. Flatten it, mirroring master-route.ps1.
+HINT="${HINT//$'\r'/ }"
+HINT="${HINT//$'\n'/ }"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 if [[ -z "$PACKAGE_ROOT" ]]; then
@@ -158,6 +164,14 @@ for a in "${IN_SCOPE_ASSETS[@]:-}"; do
   dup=0
   for e in "${ASSETS[@]:-}"; do [[ "$e" == "$a" ]] && dup=1 && break; done
   [[ $dup -eq 0 ]] && ASSETS+=("$a")
+done
+# Asset values are contract fields written into ## in_scope; reject embedded
+# newlines instead of silently rewriting them.
+for a in "${ASSETS[@]:-}"; do
+  if [[ "$a" == *$'\r'* || "$a" == *$'\n'* ]]; then
+    echo "ERROR: asset values must be single-line (got one with an embedded newline)" >&2
+    exit 2
+  fi
 done
 if [[ ${#ASSETS[@]} -eq 0 && "$HINT" =~ https?://([^[:space:]/]+) ]]; then
   ASSETS+=("https://${BASH_REMATCH[1]}/")

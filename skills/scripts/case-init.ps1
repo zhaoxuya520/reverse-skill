@@ -79,6 +79,11 @@ if ($presetNormalized -in @('offline-sample', 'own-sample', 'local-sample')) {
     throw ("Invalid -Preset '{0}'. Allowed: offline-sample|ctf-public|own-system" -f $Preset)
 }
 
+# The hint is echoed verbatim into scope.md; a multi-line hint could forge
+# contract sections (## auth, ## signoff) ahead of the real ones, which
+# case-guard reads first-match. Flatten it (parity with master-route.ps1).
+$Hint = ($Hint -replace '[\r\n]+', ' ').Trim()
+
 if (-not $CaseName) {
     $slug = if ($Hint) {
         ($Hint.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
@@ -140,6 +145,13 @@ if (-not [string]::IsNullOrWhiteSpace($Sample) -and -not $assets.Contains($Sampl
 foreach ($a in @($InScopeAssets)) {
     if (-not [string]::IsNullOrWhiteSpace($a) -and -not $assets.Contains($a.Trim())) {
         [void]$assets.Add($a.Trim())
+    }
+}
+# Asset values are contract fields written into ## in_scope; reject embedded
+# newlines instead of silently rewriting them.
+foreach ($a in $assets) {
+    if ($a -match '[\r\n]') {
+        throw "Asset values must be single-line; got one with an embedded newline."
     }
 }
 # Also accept host-only tokens that look like domains/IPs from TargetUrl leftovers
