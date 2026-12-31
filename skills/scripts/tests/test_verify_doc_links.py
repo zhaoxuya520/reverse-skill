@@ -58,6 +58,21 @@ class VerifyDocLinksTests(unittest.TestCase):
         result = self.validate()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_angle_bracket_destination_with_spaces(self):
+        self.stage("docs/guide page.md", "# Spaced\n")
+        self.stage("docs/anchor page.md", "# Anchored\n")
+        self.stage("README.md", "[Wrapped](<docs/guide page.md>)\n"
+                   "[WrappedAnchor](<docs/anchor page.md#intro>)\n"
+                   "[Plain](docs/guide%20page.md)\n")
+        result = self.validate()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_missing_angle_bracket_destination_fails_with_full_target(self):
+        self.stage("README.md", "[Missing](<docs/missing page.md>)\n")
+        result = self.validate()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("README.md:1 -> docs/missing page.md", result.stdout)
+
     def test_relative_root_and_directory_links(self):
         self.stage("docs/example file.md", "# Example\n")
         self.stage("guides/nested.md", "[Relative](../docs/example%20file.md)\n"

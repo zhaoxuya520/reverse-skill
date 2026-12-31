@@ -64,10 +64,20 @@ def links_in(path):
         if in_fence:
             continue
         for m in LINK.finditer(INLINE_CODE.sub("", line)):
-            raw = m.group(1).strip().strip("<>")
+            raw = m.group(1).strip()
             if not raw:
                 continue
-            target = raw.split()[0].split("#")[0].split("?")[0]
+            # CommonMark: a destination wrapped in <...> is taken verbatim and
+            # may contain spaces; an unwrapped destination ends at whitespace.
+            if raw.startswith("<") and raw.endswith(">") and len(raw) >= 2:
+                dest = raw[1:-1].strip()
+            elif len(raw.split()) == 1:
+                dest = raw
+            else:
+                dest = raw.split()[0]
+            if not dest:
+                continue
+            target = dest.split("#")[0].split("?")[0]
             if not target:
                 continue
             if target.lower().startswith(SKIP_PREFIX):
