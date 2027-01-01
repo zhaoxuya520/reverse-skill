@@ -12,6 +12,7 @@ $ErrorActionPreference = 'Continue'
 $scriptDir = $PSScriptRoot
 if (-not $scriptDir) { $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path }
 $skillsRoot = Split-Path -Parent $scriptDir
+. (Join-Path $scriptDir 'lib/RouteScope.ps1')
 if (-not $PackageRoot) { $PackageRoot = Split-Path -Parent $skillsRoot }
 
 if ([string]::IsNullOrWhiteSpace($LogDir)) {
@@ -79,12 +80,10 @@ $parseLog = New-Object System.Collections.Generic.List[string]
 foreach ($name in $scripts) {
     $p = Join-Path $scriptDir $name
     if (-not (Test-Path -LiteralPath $p)) {
-        # append-evidence is required for P0; others should exist
-        if ($name -eq 'append-evidence.ps1' -or $name -eq 'smoke.ps1') {
-            Bad ("script missing: {0}" -f $name)
-            $parseFail++
-            [void]$parseLog.Add("MISSING $name")
-        }
+        # 缺失脚本一律计为失败：冒烟门不得对清单里的文件丢失静默放行（issue #281）
+        Bad ("script missing: {0}" -f $name)
+        $parseFail++
+        [void]$parseLog.Add("MISSING $name")
         continue
     }
     $errs = $null
@@ -140,14 +139,24 @@ if (-not (Test-Path -LiteralPath $mr)) {
 } else {
     foreach ($c in $cases) {
         $outFile = Join-Path $LogDir ("route-{0}.txt" -f $c.Name)
-        $raw = & $SmokeHostExe -NoProfile -ExecutionPolicy Bypass -File $mr -Hint $c.Hint 2>&1 | Out-String
+        $caseOut = Join-Path $LogDir ("route-out-{0}" -f $c.Name)
+        if (Test-Path -LiteralPath $caseOut) { Remove-Item -LiteralPath $caseOut -Recurse -Force }
+        $raw = & $SmokeHostExe -NoProfile -ExecutionPolicy Bypass -File $mr -Hint $c.Hint -OutDir $caseOut 2>&1 | Out-String
         $raw | Set-Content -Path $outFile -Encoding UTF8
-        if ($raw -match [regex]::Escape($c.Expect)) {
+        # 断言必须解析 route-scope.md 的 PRIMARY 字段，而不是在合并 stderr 的输出里找子串（issue #281）。
+        $gotSkill = $null
+        $scopePath = Join-Path $caseOut 'route-scope.md'
+        if (Test-Path -LiteralPath $scopePath) {
+            $parsedScope = Get-ReverseRouteScopeFields -Text (Get-Content -LiteralPath $scopePath -Raw -Encoding UTF8)
+            if ($parsedScope.Skill) { $gotSkill = @($parsedScope.Skill -split '/')[0] }
+        }
+        if ($gotSkill -eq $c.Expect) {
             Ok ("route {0} -> {1}" -f $c.Name, $c.Expect)
             $routeOk++
             [void]$routeSummary.Add("PASS $($c.Name)")
         } else {
-            Bad ("route {0} expect {1}" -f $c.Name, $c.Expect)
+            $gotLabel = if ($gotSkill) { $gotSkill } else { 'no parsed PRIMARY' }
+            Bad ("route {0} expect {1} got {2}" -f $c.Name, $c.Expect, $gotLabel)
             $routeFail++
             [void]$routeSummary.Add("FAIL $($c.Name)")
         }
