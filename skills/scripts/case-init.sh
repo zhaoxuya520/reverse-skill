@@ -124,6 +124,15 @@ if [[ -n "$NETWORK_PROFILE" ]]; then
   esac
 fi
 
+# auth.basis 必须落在 scope-contract 允许值内；契约外取值显式拒绝，不再静默改写成 own_system（issue #265）。
+case "$AUTH_BASIS" in
+  written_contract|bug_bounty_scope|ctf_public|own_system|lab_only) ;;
+  *)
+    echo "Invalid --auth-basis '$AUTH_BASIS'. Allowed: written_contract, bug_bounty_scope, ctf_public, own_system, lab_only." >&2
+    exit 2
+    ;;
+esac
+
 CASE_ROOT="$PROJECT_ROOT/work/$CASE_NAME"
 mkdir -p "$CASE_ROOT/evidence" "$CASE_ROOT/notes" "$CASE_ROOT/report"
 
@@ -136,11 +145,6 @@ if [[ -n "$AUTH_STATUS" ]]; then
     *) echo "WARN: ignoring invalid --auth-status '$AUTH_STATUS'" >&2 ;;
   esac
 fi
-# Align with case-init.ps1 + scope-contract allow-list (see issue #149).
-case "$AUTH_BASIS" in
-  written_contract|bug_bounty_scope|ctf_public|own_system|lab_only) ;;
-  *) AUTH_BASIS="own_system" ;;
-esac
 
 if [[ -n "$EVIDENCE_OF_AUTH" ]]; then
   evidence_auth="$EVIDENCE_OF_AUTH"
@@ -195,10 +199,11 @@ if [[ -f "$SCRIPT_DIR/master-route.sh" ]]; then
   if [[ -f "$ROUTE_TMP/route-scope.md" ]]; then
     rt="$(cat "$ROUTE_TMP/route-scope.md")"
     if printf '%s\n' "$rt" | grep -Eq '^[[:space:]]*-[[:space:]]*primary_skill:[[:space:]]*skills/'; then
-      primary="$(printf '%s\n' "$rt" | grep -E '^[[:space:]]*-[[:space:]]*primary_skill:[[:space:]]*skills/' | head -1 | sed -E 's/.*skills\///' | tr -d '\r')"
+      # last match wins — same as skills/scripts/lib/RouteScope.ps1 (issue #265)
+      primary="$(printf '%s\n' "$rt" | grep -E '^[[:space:]]*-[[:space:]]*primary_skill:[[:space:]]*skills/' | tail -1 | sed -E 's/.*skills\///' | tr -d '\r')"
     fi
     if printf '%s\n' "$rt" | grep -Eq '^[[:space:]]*-[[:space:]]*primary:[[:space:]]*'; then
-      primary_id="$(printf '%s\n' "$rt" | grep -E '^[[:space:]]*-[[:space:]]*primary:[[:space:]]*' | head -1 | sed -E 's/.*primary:[[:space:]]*//' | tr -d '\r')"
+      primary_id="$(printf '%s\n' "$rt" | grep -E '^[[:space:]]*-[[:space:]]*primary:[[:space:]]*' | tail -1 | sed -E 's/.*primary:[[:space:]]*//' | tr -d '\r')"
     fi
   fi
 fi

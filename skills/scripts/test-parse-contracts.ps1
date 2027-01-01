@@ -261,6 +261,35 @@ if ($py -match 'streamable-http patch skipped') {
     Bad 'run-supervisor.py must fail-open when the HTTP patch errors'
 }
 
+# case-init.ps1 must reject auth.basis outside the scope-contract allow-list (issue #265)
+$caseInit = Join-Path $scriptDir 'case-init.ps1'
+$basisRoot = Join-Path ([IO.Path]::GetTempPath()) ('rs-auth-basis-' + [guid]::NewGuid().ToString('n'))
+New-Item -ItemType Directory -Path $basisRoot -Force | Out-Null
+try {
+    $basisRejected = $false
+    try {
+        & $caseInit -Hint 'basis regression' -CaseName 'invalid-basis' -ProjectRoot $basisRoot -AuthGranted -AuthBasis 'public_training_lab' *> $null
+    } catch {
+        $basisRejected = $true
+    }
+    if ($basisRejected) { Ok 'case-init rejects auth.basis outside scope-contract' } else { Bad 'case-init accepted out-of-contract auth.basis' }
+    if (-not (Test-Path -LiteralPath (Join-Path $basisRoot 'work/invalid-basis/scope.md'))) {
+        Ok 'invalid auth.basis writes no scope.md'
+    } else {
+        Bad 'invalid auth.basis still wrote scope.md'
+    }
+
+    & $caseInit -Hint 'basis regression' -CaseName 'valid-basis' -ProjectRoot $basisRoot -AuthGranted -AuthBasis 'lab_only' -NetworkProfile 'lab_only' *> $null
+    $validScope = Join-Path $basisRoot 'work/valid-basis/scope.md'
+    if ((Test-Path -LiteralPath $validScope) -and ((Get-Content -LiteralPath $validScope -Raw -Encoding UTF8) -match '(?m)^- basis:\s*lab_only\s*$')) {
+        Ok 'case-init keeps contract-valid auth.basis'
+    } else {
+        Bad 'case-init did not keep contract-valid auth.basis'
+    }
+} finally {
+    Remove-Item -Recurse -Force $basisRoot -ErrorAction SilentlyContinue
+}
+
 if ($fail.Count -gt 0) {
     Write-Host ("FAILED {0}" -f $fail.Count) -ForegroundColor Red
     $fail | ForEach-Object { Write-Host " - $_" }
