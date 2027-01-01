@@ -14,8 +14,8 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $scriptDir = $PSScriptRoot
-. (Join-Path $scriptDir 'lib/RouteScope.ps1')
 if (-not $scriptDir) { $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path }
+. (Join-Path $scriptDir 'lib/RouteScope.ps1')
 $skillsRoot = Split-Path -Parent $scriptDir
 if (-not $PackageRoot) { $PackageRoot = Split-Path -Parent $skillsRoot }
 

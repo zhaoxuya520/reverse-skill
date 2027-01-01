@@ -33,22 +33,29 @@ try {
 }
 
 # --- 规则匹配：每条 keyword 规则命中则计入候选集（与旧版逐条 if 行为一致） ---
+# 坏正则必须走干净的退出码 2 报错（对齐 master-route.sh 的 re.error 处理），
+# 而不是 EAP=Stop 下裸抛异常、退出码 1 且没有定位信息。
 $sel = New-Object System.Collections.Generic.List[string]
-foreach ($route in $cfg.routes.PSObject.Properties) {
-    $id = $route.Name
-    foreach ($kw in $route.Value.keywords) {
-        $hit = $false
-        if ($null -ne $kw.must -and $t -match $kw.must) { $hit = $true }
-        # mustAll：全部子正则都匹配才成立
-        if ($hit -and $null -ne $kw.mustAll) {
-            foreach ($m in $kw.mustAll) {
-                if ($t -notmatch $m) { $hit = $false; break }
+try {
+    foreach ($route in $cfg.routes.PSObject.Properties) {
+        $id = $route.Name
+        foreach ($kw in $route.Value.keywords) {
+            $hit = $false
+            if ($null -ne $kw.must -and $t -match $kw.must) { $hit = $true }
+            # mustAll：全部子正则都匹配才成立
+            if ($hit -and $null -ne $kw.mustAll) {
+                foreach ($m in $kw.mustAll) {
+                    if ($t -notmatch $m) { $hit = $false; break }
+                }
             }
+            # exclude：命中则本条规则不触发（防误伤，如 越狱/LLM 语境、域控/攻击链）
+            if ($hit -and $null -ne $kw.exclude -and $t -match $kw.exclude) { $hit = $false }
+            if ($hit) { [void]$sel.Add($id) }
         }
-        # exclude：命中则本条规则不触发（防误伤，如 越狱/LLM 语境、域控/攻击链）
-        if ($hit -and $null -ne $kw.exclude -and $t -match $kw.exclude) { $hit = $false }
-        if ($hit) { [void]$sel.Add($id) }
     }
+} catch {
+    Write-Host ("ERROR: invalid regex in routing.json: {0}" -f $_.Exception.Message) -ForegroundColor Red
+    exit 2
 }
 
 # --- 计分：同 id 多规则命中则加分（与旧版一致） ---
@@ -124,16 +131,7 @@ if (-not (Test-Path -LiteralPath $skillAbs)) {
     exit 2
 }
 
-# --- 输出目录（默认调用方项目 work\master-route-<ts>） ---
-if ([string]::IsNullOrWhiteSpace($OutDir)) {
-    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-    if ($packageRoot -and (Test-Path -LiteralPath $packageRoot)) {
-        $OutDir = Join-Path (Join-Path $packageRoot 'work') ("master-route-{0}" -f $stamp)
-    } else {
-        $tmpBase = if ($env:TEMP) { $env:TEMP } else { [System.IO.Path]::GetTempPath() }
-        $OutDir = Join-Path (Join-Path $tmpBase 'reverse-skill-route') ("master-route-{0}" -f $stamp)
-    }
-}
+# --- 输出目录（默认调用方项目 work\master-route-<ts>；上方已解析，此处不再回退） ---
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
 # --- 写 route-scope.md（格式与旧版一致，下游脚本解析 primary_skill / primary） ---
