@@ -25,14 +25,21 @@
 
 **MUST**：Finding 引用的 Evidence 至少 1 条；`repro_command` 第三方可跑或标明离线限制。
 
-**CLI helper**（写入 `work/<case>/evidence/E-*.md`）：
+**CLI helper**（写入 `work/<case>/evidence/E-*.md`）— Windows (PowerShell):
 
 ```powershell
 powershell -File skills/scripts/append-evidence.ps1 -CaseRoot work/<case> `
   -Id E-001 -Title "..." -ReproCommand "..." -Severity info -Status observed
 ```
 
-When the evidence is a case-local file, pass `-ArtifactPath` to record a SHA-256 fixity value and a relative artifact path. Review the complete case graph before handoff:
+Linux / macOS / Kali (Bash; no PowerShell required):
+
+```bash
+bash skills/scripts/append-evidence.sh --case-root work/<case> \
+  --id E-001 --title "..." --repro-command "..." --severity info --status observed
+```
+
+Both helpers share the same field validation, immutable `E-*.md` records, and `evidence/INDEX.md` format. When the evidence is a case-local file, pass `-ArtifactPath` (PowerShell) or `--artifact-path` (Bash) to record a SHA-256 fixity value and a relative artifact path. Review the complete case graph before handoff:
 
 ```bash
 python3 skills/case-review/scripts/review_case.py work/<case> --verify-hashes --strict

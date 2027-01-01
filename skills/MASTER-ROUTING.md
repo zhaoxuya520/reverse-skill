@@ -50,6 +50,8 @@ bash skills/scripts/case-init.sh --hint "<用户任务>" --case-name "my-case" -
 bash skills/scripts/case-init.sh --hint "offline apk" --case-name "my-sample" --preset offline-sample --sample ./app.apk
 # ACT 前轻量 scope 门禁（--force 为兼容参数，不能绕过硬门）：
 bash skills/scripts/case-guard.sh --case-root work/my-sample
+# Evidence 追加（含 --artifact-path 记录 SHA-256 fixity）：
+bash skills/scripts/append-evidence.sh --case-root work/my-case --id E-001 --title "..." --repro-command "..." --severity info --status observed
 # 路由 parity：
 bash skills/scripts/test-routing.sh
 bash skills/scripts/test-bootstrap-manifest.sh

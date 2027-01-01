@@ -93,10 +93,14 @@ python3 skills/case-review/scripts/review_case.py work/<case> --verify-hashes --
 
 The script accepts `sha256:<64 hex characters>` and checks that the artifact remains inside the case root. A hash mismatch is a hard failure.
 
-The PowerShell Evidence helper can record a hash while appending a record:
+The Evidence helper can record a hash while appending a record:
 
 ```powershell
 powershell -File skills/scripts/append-evidence.ps1 -CaseRoot work\<case> -Id E-001 -Title "Sample hash" -ReproCommand "sha256sum evidence/sample.bin" -ArtifactPath "evidence\sample.bin"
+```
+
+```bash
+bash skills/scripts/append-evidence.sh --case-root work/<case> --id E-001 --title "Sample hash" --repro-command "sha256sum evidence/sample.bin" --artifact-path evidence/sample.bin
 ```
 
 ## 建议下一步（选一个编号）

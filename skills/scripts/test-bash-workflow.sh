@@ -107,5 +107,49 @@ if ! grep -Fq 'https://changed.example.test/' "$case_root/scope.md" || \
     exit 1
 fi
 
-echo "TOTAL=6 PASS=6 FAIL=0"
+# Test 7: append-evidence.sh writes immutable Evidence with SHA-256 fixity
+echo "[Test 7] append-evidence.sh contract"
+ev_case="$SCRATCH/work/evidence-case"
+mkdir -p "$ev_case/evidence"
+printf 'sample bytes\n' > "$ev_case/evidence/sample.bin"
+if command -v python3 > /dev/null 2>&1; then
+    expected_sha="$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$ev_case/evidence/sample.bin")"
+else
+    expected_sha="$(shasum -a 256 "$ev_case/evidence/sample.bin" | awk '{print $1}')"
+fi
+bash "$SCRIPT_DIR/append-evidence.sh" \
+  --case-root "$ev_case" --id E-001 --title "Sample hash" \
+  --repro-command "sha256sum evidence/sample.bin" \
+  --artifact-path evidence/sample.bin --severity high --status observed > /dev/null
+ev_file="$ev_case/evidence/E-001.md"
+if [ ! -f "$ev_file" ]; then
+    echo "FAIL: append-evidence.sh did not create E-001.md"
+    exit 1
+fi
+if ! grep -Fq -- "- content_hash: sha256:${expected_sha}" "$ev_file"; then
+    echo "FAIL: content_hash does not match artifact SHA-256"
+    exit 1
+fi
+if ! grep -Fq -- "- artifact_path: evidence/sample.bin" "$ev_file"; then
+    echo "FAIL: artifact_path missing from Evidence record"
+    exit 1
+fi
+if ! grep -Fq -- "- E-001 | high | observed | Sample hash | E-001.md" "$ev_case/evidence/INDEX.md"; then
+    echo "FAIL: INDEX.md row missing"
+    exit 1
+fi
+if bash "$SCRIPT_DIR/append-evidence.sh" --case-root "$ev_case" --id E-001 --title "dup" --repro-command "echo dup" > /dev/null 2>&1; then
+    echo "FAIL: duplicate Evidence ID accepted"
+    exit 1
+fi
+if ! grep -Fq -- "- title: Sample hash" "$ev_file"; then
+    echo "FAIL: duplicate append mutated existing Evidence"
+    exit 1
+fi
+if bash "$SCRIPT_DIR/append-evidence.sh" --case-root "$ev_case" --id E-002 --title "bad" --repro-command "echo bad" --severity bogus > /dev/null 2>&1; then
+    echo "FAIL: invalid severity accepted"
+    exit 1
+fi
+
+echo "TOTAL=7 PASS=7 FAIL=0"
 echo "=== All Bash Workflow Tests Passed ==="
