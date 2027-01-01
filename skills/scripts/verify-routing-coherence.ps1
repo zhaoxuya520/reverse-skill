@@ -27,9 +27,48 @@ function Bad($m) { Write-Host "[FAIL] $m" -ForegroundColor Red; [void]$fail.Add(
 # --- 新事实源/产物检查（routing.json / benchmark / INDEX） ---
 $routingJson = Join-Path $skillsRoot 'config/routing.json'
 if (Test-Path -LiteralPath $routingJson) {
-    $rj = Get-Content -LiteralPath $routingJson -Raw -Encoding UTF8 | ConvertFrom-Json
+    $routingRaw = Get-Content -LiteralPath $routingJson -Raw -Encoding UTF8
+    $rj = $routingRaw | ConvertFrom-Json
     $rjRoutes = @($rj.routes.PSObject.Properties)
     if ($rjRoutes.Count -ge 30) { Ok "routing.json routes=$($rjRoutes.Count)" } else { Bad 'routing.json route count suspicious (<30)' }
+    # ConvertFrom-Json 遇重复 JSON 键会静默保留最后一个，后续检查全都基于去重后的对象，
+    # 因此必须在原始文本层独立检出重复路由 ID（issue #282）。
+    $rawRouteIds = @([regex]::Matches($routingRaw, '"(R\d+)"\s*:') | ForEach-Object { $_.Groups[1].Value })
+    $dupRouteIds = @($rawRouteIds | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
+    if ($dupRouteIds.Count -eq 0) {
+        Ok "routing.json has no duplicate route IDs ($($rawRouteIds.Count) keys)"
+    } else {
+        Bad "routing.json duplicate route IDs (last one silently wins): $($dupRouteIds -join ',')"
+    }
+    $missingMust = New-Object System.Collections.Generic.List[string]
+    $badRegex = New-Object System.Collections.Generic.List[string]
+    foreach ($route in $rjRoutes) {
+        foreach ($kw in @($route.Value.keywords)) {
+            $mustProp = $kw.PSObject.Properties['must']
+            if ($null -eq $mustProp -or [string]::IsNullOrWhiteSpace([string]$mustProp.Value)) {
+                [void]$missingMust.Add($route.Name)
+                continue
+            }
+            $patterns = @([string]$mustProp.Value)
+            $mustAllProp = $kw.PSObject.Properties['mustAll']
+            if ($null -ne $mustAllProp -and $null -ne $mustAllProp.Value) {
+                $patterns += @($mustAllProp.Value | ForEach-Object { [string]$_ })
+            }
+            $excludeProp = $kw.PSObject.Properties['exclude']
+            if ($null -ne $excludeProp -and $null -ne $excludeProp.Value) {
+                $patterns += @([string]$excludeProp.Value)
+            }
+            foreach ($p in $patterns) {
+                try {
+                    $null = [regex]::new($p)
+                } catch {
+                    [void]$badRegex.Add(("{0}: {1}" -f $route.Name, $p))
+                }
+            }
+        }
+    }
+    if ($missingMust.Count -eq 0) { Ok 'routing.json: every keyword rule has must' } else { Bad "routing.json keyword rule missing must: $($missingMust -join ',')" }
+    if ($badRegex.Count -eq 0) { Ok 'routing.json: all keyword regex compile' } else { Bad "routing.json invalid regex: $($badRegex -join ' | ')" }
     $badRoute = @($rjRoutes | Where-Object { -not $_.Value.label -or -not $_.Value.skill -or -not $_.Value.keywords })
     if ($badRoute.Count -eq 0) { Ok 'routing.json: all routes have label/skill/keywords' } else { Bad "routing.json routes missing fields: $($badRoute.Name -join ',')" }
     $missingRouteSkills = @($rjRoutes | Where-Object {
@@ -93,6 +132,14 @@ if ($mrText -match '\$map\s*=\s*\[ordered\]' -or $mrText -match "R1'\s*=\s*'apk-
     Bad 'master-route.ps1 contains hardcoded routing table (must read routing.json)'
 } else {
     Ok 'master-route.ps1 has no hardcoded routing table'
+}
+
+# master-route.sh 同样不得内嵌硬编码路由表（双平台对等，issue #282）
+$mrShText = Get-Content -LiteralPath (Join-Path $scriptDir 'master-route.sh') -Raw -Encoding UTF8
+if ($mrShText -match '(?m)^\s*R\d+\s*=\s*["'']?[A-Za-z]' -or $mrShText -match '(?m)^\s*(declare\s+-A\s+)?map\s*=\s*\(') {
+    Bad 'master-route.sh contains hardcoded routing table (must read routing.json)'
+} else {
+    Ok 'master-route.sh has no hardcoded routing table'
 }
 
 # --- ops artifacts exist ---
@@ -231,9 +278,6 @@ Assert-Fields (Join-Path $skillsRoot 'js-reverse/SKILL.md') @('E-js-vmp', 'E-js-
 Assert-Fields (Join-Path $skillsRoot 'apk-reverse/SKILL.md') @('E-android-hidden-icon-manifest', 'nonpe-format-cookbook')
 Assert-Fields (Join-Path $skillsRoot 'reverse-engineering/kernel-driver-reverse.md') @('E-driver-irp-handlers', 'E-driver-ioctl', 'E-driver-byovd')
 Assert-Fields (Join-Path $skillsRoot 'docs-generator/references/security-report-templates.md') @('thin `vuln`', '1c. 漏洞技术分析')
-if ($vendorRulesText -match '(?m)vuln.*默认全文' -or $vendorRulesText -match '第 3 个默认全文 flavor') {
-    # presence of explicit "not third default" language is OK; flag only if it claims vuln IS a third default full flavor
-}
 if ($vendorRulesText -match '仅 2 个厂商全文 flavor' -or $vendorRulesText -match '不是.*第 3 个默认全文 flavor') {
     Ok 'vendor rules keep vuln as thin overlay not third default flavor'
 } else {
@@ -412,7 +456,6 @@ if (Test-Path -LiteralPath $kaliManifest) {
 # 统一判定：pinnedVersion / pinnedCommit / pinPolicy 三选一；
 # github-release-* 额外接受 assetSha256 / preferApiDigest（GitHub 官方发布资产哈希）。
 # local-http-mcp 只有在不获取外部源码时才可免 pin。
-$pinKinds = @('pip-package', 'npm-mcp', 'npm-global', 'go-install', 'git-clone')
 foreach ($mf in @($skillsManifest, $kaliManifest)) {
     if (-not (Test-Path -LiteralPath $mf)) { continue }
     $mn = Split-Path $mf -Leaf
