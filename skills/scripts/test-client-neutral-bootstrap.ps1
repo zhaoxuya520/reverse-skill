@@ -45,6 +45,19 @@ try {
     if (-not $state.RuntimeAvailable) { throw 'npx runtime was not detected' }
     if (-not $state.Ready) { throw 'Codex registration plus npx runtime should be ready' }
 
+    # Linux/macOS pwsh has no LOCALAPPDATA: the catalog must still build instead of throwing on Join-Path.
+    $oldLocalAppData = $env:LOCALAPPDATA
+    try {
+        $env:LOCALAPPDATA = $null
+        $catalog = @(Get-ReverseToolCatalog)
+        if ($catalog.Count -eq 0) { throw 'tool catalog is empty without LOCALAPPDATA' }
+    }
+    finally {
+        $env:LOCALAPPDATA = $oldLocalAppData
+    }
+    $manifestPath = Get-ReverseBootstrapManifestPath
+    if (-not (Test-Path -LiteralPath $manifestPath)) { throw "bootstrap manifest not found at $manifestPath" }
+
     Remove-Item -LiteralPath $codexConfig -Force
     $claudeOutput = (& $bootstrap -Capability jshookmcp -SkipRefresh -McpHostTarget Claude | Out-String)
     if (-not (Test-Path -LiteralPath $claudeConfig)) { throw 'Claude-only bootstrap did not write Claude config' }
