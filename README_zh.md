@@ -237,9 +237,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File skills/scripts/extract-summa
 
 GitHub Actions 会在 Windows 与 Ubuntu 上执行同一套核心检查。
 
-### 可选 Codex 插件入口
+### 可选客户端插件入口（Claude Code 与 Codex）
 
-仓库提供可选 Codex 适配插件 [`plugins/reverse-skill/`](plugins/reverse-skill/)。它委托给仓库现有路由核心，不改变客户端中立架构，也不会自动注册外部 MCP 服务。
+仓库提供可选的 **Claude Code** 与 **Codex** 适配插件 [`plugins/reverse-skill/`](plugins/reverse-skill/)，并配套根目录插件市场清单（[`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) 与 [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json)）。它委托给仓库现有路由核心，需要单独准备本仓库的本地克隆与对应工具链，不会改变客户端中立架构，也不会自动注册外部 MCP 服务。
+
+- **Claude Code**：`/plugin install reverse-skill --marketplace zhaoxuya520/reverse-skill`（或 `claude plugin marketplace add zhaoxuya520/reverse-skill` 后执行 `claude plugin install reverse-skill@reverse-skill`）
+- **Codex**：`codex plugin marketplace add zhaoxuya520/reverse-skill` 后执行 `codex plugin add reverse-skill@reverse-skill`
+
+完整安装、校验、更新、卸载与跨平台本地仓库定位说明见 [`plugins/reverse-skill/README.md`](plugins/reverse-skill/README.md)。
 
 ### 仓库结构
 

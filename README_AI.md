@@ -391,11 +391,11 @@ No matter how you connect project-scoped instructions, at minimum tell the AI ab
 
 ### Claude Code
 
-Claude Code is the best fit for directly connecting this package. If you already have `.claude\settings.local.json`, `.claude\mcp.json`, `RULES.md`, or `route-reverse.ps1`, only update old paths to the current installation path.
+Claude Code can open this repository directly or load the optional plugin adapter documented in [`plugins/reverse-skill/README.md`](plugins/reverse-skill/README.md) (`.claude-plugin/marketplace.json` + `plugins/reverse-skill/.claude-plugin/plugin.json`). If you already have `.claude\settings.local.json`, `.claude\mcp.json`, `RULES.md`, or `route-reverse.ps1`, update old paths to the current installation path.
 
 ### Codex CLI / Cursor / Cline / Windsurf / Others
 
-These tools can also reuse this package as long as they satisfy two conditions:
+Codex can load the optional plugin adapter via `.agents/plugins/marketplace.json` and `plugins/reverse-skill/.codex-plugin/plugin.json` (see [`plugins/reverse-skill/README.md`](plugins/reverse-skill/README.md)). These tools can also reuse this package directly as long as they satisfy two conditions:
 1. They support MCP or equivalent external tool integration
 2. They support Rules / custom instructions / project-level instruction files
 

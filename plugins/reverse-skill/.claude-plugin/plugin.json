@@ -1,0 +1,19 @@
+{
+  "name": "reverse-skill",
+  "version": "1.0.1",
+  "description": "Claude Code adapter for the client-neutral reverse-skill security router.",
+  "author": {
+    "name": "ZhaoXu",
+    "url": "https://github.com/zhaoxuya520"
+  },
+  "homepage": "https://reverse.apivix.com/",
+  "repository": "https://github.com/zhaoxuya520/reverse-skill",
+  "license": "MIT",
+  "keywords": [
+    "cybersecurity",
+    "reverse-engineering",
+    "security-analysis",
+    "skill-router"
+  ],
+  "skills": "./skills/"
+}

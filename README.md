@@ -248,7 +248,12 @@ GitHub Actions CI runs all of the above on **Windows + Ubuntu** for every push/P
 
 The routing core, regression suite, manifests, and case workflow do not depend on a specific AI client. Claude Code, Codex, Cursor, OpenCode, and other clients should load the repository through their own adapter or project-instruction mechanism. Client-specific configuration must remain optional and outside the core routing contract.
 
-For Codex, the repository also exposes an optional adapter plugin at [`plugins/reverse-skill/`](plugins/reverse-skill/). It delegates to the repository's existing routing core and does not register external MCP servers automatically.
+For **Claude Code** and **Codex**, the repository exposes an optional plugin adapter at [`plugins/reverse-skill/`](plugins/reverse-skill/) backed by root marketplace manifests ([`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json)). It delegates to the repository's existing routing core, requires a separate local clone of this repository and its toolchains, and does not register external MCP servers automatically.
+
+- **Claude Code**: `/plugin install reverse-skill --marketplace zhaoxuya520/reverse-skill` (or `claude plugin marketplace add zhaoxuya520/reverse-skill` followed by `claude plugin install reverse-skill@reverse-skill`)
+- **Codex**: `codex plugin marketplace add zhaoxuya520/reverse-skill` followed by `codex plugin add reverse-skill@reverse-skill`
+
+See [`plugins/reverse-skill/README.md`](plugins/reverse-skill/README.md) for verification, update, removal, and local repository path instructions across Windows and Linux/macOS.
 
 ### Repository layout
 

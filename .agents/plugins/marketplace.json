@@ -1,0 +1,20 @@
+{
+  "name": "reverse-skill",
+  "interface": {
+    "displayName": "Reverse Skill"
+  },
+  "plugins": [
+    {
+      "name": "reverse-skill",
+      "source": {
+        "source": "local",
+        "path": "./plugins/reverse-skill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

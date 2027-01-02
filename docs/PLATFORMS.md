@@ -106,3 +106,7 @@ skills/tool-index.json
 ```
 
 The generic Bash bootstrap uses the same core capability names as the Windows PowerShell version. Kali has a dedicated Bash bootstrap that covers those core names plus Kali-native extras. Refresh scripts only detect tools and suggest platform-appropriate installation commands. Use the platform guides for setup and manual-only tools.
+
+## Optional client plugin adapters
+
+The routing core remains client-neutral, and no plugin manifest is required to use this repository. For users who prefer native plugin discovery in **Claude Code** or **Codex**, the repository provides an optional adapter at [`../plugins/reverse-skill/`](../plugins/reverse-skill/) with root marketplace catalogs at [`../.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json) and [`../.agents/plugins/marketplace.json`](../.agents/plugins/marketplace.json). See [`../plugins/reverse-skill/README.md`](../plugins/reverse-skill/README.md) for installation, verification, update, removal, and local clone prerequisites.
