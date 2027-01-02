@@ -40,6 +40,7 @@
 
 <p align="center">
   🌐 <a href="README.md">English</a> ·
+  <a href="README_tr.md">Türkçe</a> ·
   <a href="https://reverse.apivix.com/">项目官网</a> ·
   <a href="https://reverse.apivix.com/docs/">在线教学</a>
 </p>
