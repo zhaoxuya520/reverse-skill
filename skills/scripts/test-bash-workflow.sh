@@ -51,6 +51,23 @@ if [ -e "$SCRATCH/work/$invalid_preset_case" ]; then
     exit 1
 fi
 
+# Test 2b: case-init.sh rejects auth.basis outside the scope-contract allow-list
+echo "[Test 2b] case-init.sh rejects invalid auth basis"
+invalid_basis_case="test-bash-invalid-basis"
+if bash "$SCRIPT_DIR/case-init.sh" \
+  --hint "invalid basis regression" \
+  --case-name "$invalid_basis_case" \
+  --project-root "$SCRATCH" \
+  --auth-basis "public_training_lab" > /dev/null 2>&1; then
+    echo "FAIL: case-init accepted invalid auth basis"
+    exit 1
+fi
+
+if [ -e "$SCRATCH/work/$invalid_basis_case" ]; then
+    echo "FAIL: case-init wrote a partial case for invalid auth basis"
+    exit 1
+fi
+
 # Test 3: case-guard.sh validates valid scope
 echo "[Test 3] case-guard.sh accepts valid scope"
 if ! bash "$SCRIPT_DIR/case-guard.sh" --case-root "$SCRATCH/work/test-bash-01" > /dev/null; then
@@ -107,5 +124,5 @@ if ! grep -Fq 'https://changed.example.test/' "$case_root/scope.md" || \
     exit 1
 fi
 
-echo "TOTAL=6 PASS=6 FAIL=0"
+echo "TOTAL=7 PASS=7 FAIL=0"
 echo "=== All Bash Workflow Tests Passed ==="

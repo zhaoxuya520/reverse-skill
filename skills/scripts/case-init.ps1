@@ -99,6 +99,11 @@ if (-not [string]::IsNullOrWhiteSpace($NetworkProfile) -and
     $NetworkProfile.Trim().ToLowerInvariant() -notin @('offline', 'lab_only', 'authorized_target_only', 'unrestricted_lab', 'lab', 'authorized', 'auth', 'offline_only')) {
     throw "Invalid -NetworkProfile '$NetworkProfile'. Allowed: offline, lab_only, authorized_target_only, unrestricted_lab (aliases: lab, authorized, auth, offline_only)."
 }
+# auth.basis must stay inside the scope-contract allow-list (issue #265).
+$allowedAuthBasis = @('written_contract', 'bug_bounty_scope', 'ctf_public', 'own_system', 'lab_only')
+if ($AuthBasis -notin $allowedAuthBasis) {
+    throw ("Invalid -AuthBasis '{0}'. Allowed: {1}." -f $AuthBasis, ($allowedAuthBasis -join ', '))
+}
 
 $workRoot = Join-Path $projectRoot 'work'
 $caseRoot = Join-Path $workRoot $CaseName
