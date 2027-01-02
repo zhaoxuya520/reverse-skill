@@ -16,6 +16,9 @@
 | ghidra-mcp | Ghidra |
 | nmap / seclists / proxycat / burpsuite-mcp / pentestswarm | 渗透 |
 | binwalk / pwntools / yara | 固件/pwn/恶意 |
+| binaryninja | 商业反编译器（手动许可安装） |
+| bkcrack | 已知明文 ZIP 密码恢复（Windows 资产） |
+| xquik-mcp | 远程 HTTP MCP（自动注册，无本地安装） |
 
 ```powershell
 powershell -File skills\scripts\bootstrap-reverse.ps1 -Capability @('jadx','nmap','yara') -StartServices
