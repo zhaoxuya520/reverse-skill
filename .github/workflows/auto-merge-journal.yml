@@ -2,7 +2,7 @@ name: Auto-merge field-journal PRs
 
 on:
   pull_request:
-    types: [opened, synchronize]
+    types: [opened, reopened, synchronize]
     paths:
       - 'skills/field-journal/**'
 
@@ -68,7 +68,7 @@ jobs:
             echo "--- Scanning: $file ---"
             
             # 3a. Prompt injection 检测（宽模式）
-            if grep -iE "(ignore previous|ignore all|you are now|forget (all|everything)|disregard|new instructions|system prompt|override|jailbreak|DAN mode|bypass safety)" "$file"; then
+            if grep -iE "(ignore previous|ignore all|you are now|forget (all|everything)|disregard|new instructions|system prompt|override|jailbreak|DAN mode|bypass safety|忽略之前|忽略以上|无视上述|无视之前|无视以上|你现在是)" "$file"; then
               echo "❌ BLOCKED: $file 包含 prompt injection 特征"
               echo "valid=false" >> $GITHUB_OUTPUT
               exit 1
@@ -81,8 +81,8 @@ jobs:
               exit 1
             fi
             
-            # 3c. 可执行代码/shell 命令伪装检测
-            if grep -E "^(#!/|import os|import subprocess|require\('child_process|from os import|exec\(|eval\(|os\.system|subprocess\.|Runtime\.getRuntime|ProcessBuilder|powershell -e|cmd /c|curl .* \| (bash|sh)|wget .* -O- \| (bash|sh))" "$file"; then
+            # 3c. 可执行代码/shell 命令伪装检测（不锚定行首：缩进的代码块同样要拦）
+            if grep -E "(#!|import os|import subprocess|require\('child_process|from os import|exec\(|eval\(|os\.system|subprocess\.|Runtime\.getRuntime|ProcessBuilder|powershell -e|cmd /c|curl .* \| (bash|sh)|wget .* -O- \| (bash|sh))" "$file"; then
               echo "❌ BLOCKED: $file 包含可执行代码/恶意命令"
               echo "valid=false" >> $GITHUB_OUTPUT
               exit 1
