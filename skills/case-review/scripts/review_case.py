@@ -13,6 +13,7 @@ WORKITEM_ID = re.compile(r"\bWI-[A-Za-z0-9][A-Za-z0-9_-]*\b")
 FINDING_ID = re.compile(r"\bF-[A-Za-z0-9][A-Za-z0-9_-]*\b")
 PATH_ID = re.compile(r"\bP-[A-Za-z0-9][A-Za-z0-9_-]*\b")
 FIELD_LINE = re.compile(r"^\s*-\s+([A-Za-z0-9_]+):\s*(.*)$")
+BLOCK_SCALARS = {"|", "|-", "|+", ">", ">-", ">+"}
 SECTION_HEADING = re.compile(r"^#{2,6}\s+(.+?)\s*$")
 EVIDENCE_HEADING = re.compile(r"^###\s+(E-[A-Za-z0-9][A-Za-z0-9_-]*)\b", re.MULTILINE)
 FINDING_HEADING = re.compile(r"^###\s+(F-[A-Za-z0-9][A-Za-z0-9_-]*)\b", re.MULTILINE)
@@ -45,23 +46,39 @@ def structural_text(text):
 
 
 def field_value(text, name):
+    """Return the value of the first top-level `- name:` field in text.
+
+    Block scalars (raw_excerpt etc.) are skipped as field sources: lines
+    indented deeper than the opening field belong to the block, so pasted
+    tool output inside an excerpt can never be mistaken for a real field.
+    """
     lines = structural_text(text).splitlines()
+    block_indent = None
     for index, line in enumerate(lines):
+        indent = len(line) - len(line.lstrip())
+        if block_indent is not None:
+            if not line.strip() or indent > block_indent:
+                continue
+            block_indent = None  # dedent (or heading at/below) closes the block
         match = FIELD_LINE.match(line)
         if not match or match.group(1) != name:
+            if match and match.group(2).strip() in BLOCK_SCALARS:
+                block_indent = indent
             continue
         value = match.group(2).strip()
-        if value != "|":
-            return value
-        block = []
-        for continuation in lines[index + 1:]:
-            if FIELD_LINE.match(continuation):
-                break
-            if SECTION_HEADING.match(continuation):
-                break
-            if continuation.strip():
-                block.append(continuation.strip())
-        return "\n".join(block).strip()
+        if value in BLOCK_SCALARS:
+            block = []
+            for continuation in lines[index + 1:]:
+                cont = continuation.strip()
+                cont_indent = len(continuation) - len(continuation.lstrip())
+                if cont and cont_indent <= indent:
+                    break
+                if SECTION_HEADING.match(continuation):
+                    break
+                if cont:
+                    block.append(cont)
+            return "\n".join(block).strip()
+        return value
     return ""
 
 

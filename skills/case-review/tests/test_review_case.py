@@ -275,6 +275,41 @@ class ReviewIntegrityTests(unittest.TestCase):
                 self.assertIn('artifact.unreadable', self.codes(root, verify_hashes=True))
 
 
+class FieldValueBlockScalarTests(unittest.TestCase):
+    def test_excerpt_block_cannot_hijack_later_fields(self):
+        text = (
+            "### E-001\n\n"
+            "- raw_excerpt: |\n"
+            "    tool output:\n"
+            "    - status: banana\n"
+            "    - linked_workitem: WI-999\n"
+            "- status: candidate\n"
+            "- linked_workitem: WI-001\n"
+        )
+        self.assertEqual(REVIEW_CASE.field_value(text, "status"), "candidate")
+        self.assertEqual(REVIEW_CASE.field_value(text, "linked_workitem"), "WI-001")
+
+    def test_field_hiding_valid_value_inside_earlier_block_is_detected(self):
+        text = (
+            "- raw_excerpt: |\n"
+            "    excerpt:\n"
+            "    - status: observed\n"
+            "- status: typo_invalid\n"
+        )
+        self.assertEqual(REVIEW_CASE.field_value(text, "status"), "typo_invalid")
+
+    def test_target_block_collects_field_like_lines_without_truncation(self):
+        text = (
+            "- repro_command: |\n"
+            "    file ./pwn1\n"
+            "    - status: banana inside block\n"
+            "- status: candidate\n"
+        )
+        block = REVIEW_CASE.field_value(text, "repro_command")
+        self.assertIn("banana inside block", block)
+        self.assertEqual(REVIEW_CASE.field_value(text, "status"), "candidate")
+
+
 CONSOLIDATE = Path(__file__).resolve().parents[2] / 'scripts' / 'consolidate_evidence.py'
 
 
