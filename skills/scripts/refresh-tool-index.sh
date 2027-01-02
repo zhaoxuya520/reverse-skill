@@ -260,7 +260,7 @@ MANIFEST_PATH="$SCRIPT_DIR/bootstrap-manifest.json"
 CLAUDE_MCP_CONFIG_PATH_FOR_CAP="${CLAUDE_MCP_CONFIG:-$HOME/.claude/mcp.json}"
 CODEX_MCP_CONFIG_PATH_FOR_CAP="${CODEX_CONFIG_PATH:-$HOME/.codex/config.toml}"
 CAP_RECORDS_TMP="$(mktemp)"
-trap 'rm -f "$records_tmp" "$CAP_RECORDS_TMP"' EXIT
+trap 'rm -f "$records_tmp"; [[ -n "$CAP_RECORDS_TMP" ]] && rm -f "$CAP_RECORDS_TMP"' EXIT
 
 if [[ -f "$MANIFEST_PATH" ]]; then
   python3 - "$MANIFEST_PATH" "$CLAUDE_MCP_CONFIG_PATH_FOR_CAP" "$CODEX_MCP_CONFIG_PATH_FOR_CAP" "$records_tmp" "$CAP_RECORDS_TMP" <<'PY'
@@ -401,6 +401,10 @@ with open(sys.argv[2], 'a', encoding='utf-8') as out:
     out.write("\n> ✓ = 是 | ✗ = 否 | — = 不适用或未检测。npm-mcp 的 Ready 使用 MCP 注册状态 + npx runtime；npx 本身不会让某个 MCP capability 变成工具可用。\n\n")
 PY
 else
+  # manifest missing: consume the already-created temp file now; the EXIT
+  # trap expands $CAP_RECORDS_TMP at exit, when it is empty, and would
+  # otherwise leak one file per run (verified: /tmp tmp.* 2 -> 3).
+  rm -f "$CAP_RECORDS_TMP"
   CAP_RECORDS_TMP=""
 fi
 # --- end capability status view ---------------------------------------------
