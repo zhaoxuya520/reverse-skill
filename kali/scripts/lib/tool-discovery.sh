@@ -71,7 +71,7 @@ declare -a TOOL_CATALOG=(
     "xsstrike|pentest-tools|高级 XSS 扫描器|-h|xsstrike"
     "wpprobe|pentest-tools|WordPress 插件枚举|--help|wpprobe"
     "fluxion|pentest-tools|WiFi 安全审计与社工||fluxion"
-    "gef|reverse-engineering|GDB Enhanced Features（现代化调试）||gdb"
+    "gef|reverse-engineering|GDB Enhanced Features（现代化调试）||"
     "evil-winrm-py|pentest-tools|Python WinRM 远程执行|-h|evil-winrm-py"
     "coercer|pentest-tools|Windows 认证强制（AD 攻击）|-h|coercer"
     "pentestswarm|pentest-tools|群体智能自主渗透框架（Swarm AI）|--version|pentestswarm"
@@ -169,15 +169,57 @@ get_tool_version() {
     echo "$output"
 }
 
+# GEF 是 gdb 的 Python 扩展，不是独立可执行文件；不能因为装了 gdb 就报 gef 可用（issue #266）。
+# 判据：~/.gdbinit 里 source 了 gef，或存在 ~/.gef.py。
+resolve_gef() {
+    local skill="$1" purpose="$2"
+    local gdbinit="${HOME}/.gdbinit"
+    local gefpy="${HOME}/.gef.py"
+    if [[ -f "$gdbinit" ]]; then
+        local line
+        while IFS= read -r line || [[ -n "$line" ]]; do
+            if [[ "$line" == *source* && "$line" == *gef* ]]; then
+                echo "gef|${skill}|${purpose}|yes|${gdbinit}|gdbinit|path"
+                return
+            fi
+        done < "$gdbinit"
+    fi
+    if [[ -f "$gefpy" ]]; then
+        echo "gef|${skill}|${purpose}|yes|${gefpy}||path"
+        return
+    fi
+    echo "gef|${skill}|${purpose}|no|||missing"
+}
+
 # 解析工具定义并检测可用性
 # 返回: name|skill|purpose|available|resolved_path|version|source
 resolve_tool() {
     local entry="$1"
     IFS='|' read -r name skill purpose version_args fallbacks <<< "$entry"
 
+    if [[ "$name" == "gef" ]]; then
+        resolve_gef "$skill" "$purpose"
+        return
+    fi
+
     IFS=',' read -ra candidates <<< "$fallbacks"
 
     for candidate in "${candidates[@]}"; do
+        # 含空格的候选（如 "npx playwright"）不能被 command -v/compgen 探测；
+        # 改用 `npx --no-install <pkg> --version` 作为独立探测路径（issue #266）。
+        if [[ "$candidate" == *" "* ]]; then
+            local npx_word npx_pkg
+            read -r npx_word npx_pkg <<< "$candidate"
+            if [[ "$npx_word" == "npx" && -n "$npx_pkg" ]] && has_cmd npx && \
+               npx --no-install "$npx_pkg" --version >/dev/null 2>&1; then
+                local npx_ver
+                npx_ver=$(npx --no-install "$npx_pkg" --version 2>&1 | head -n1) || true
+                echo "${name}|${skill}|${purpose}|yes|npx:${npx_pkg}|${npx_ver}|npx"
+                return
+            fi
+            continue
+        fi
+
         # 展开 glob（如 build-tools/*/apksigner）
         local expanded
         expanded=$(compgen -G "$candidate" 2>/dev/null | head -n1) || expanded=""
@@ -205,37 +247,51 @@ resolve_tool() {
 }
 
 # 获取 MCP 配置路径（Claude Code）
+# 与 skills/scripts/refresh-tool-index.sh 对齐：支持 CLAUDE_MCP_CONFIG / CODEX_CONFIG_PATH 覆盖（issue #266）。
 get_claude_mcp_config_path() {
-    echo "${HOME}/.claude/mcp.json"
+    echo "${CLAUDE_MCP_CONFIG:-${HOME}/.claude/mcp.json}"
 }
 
-# 检查 MCP server 是否已注册
+get_codex_mcp_config_path() {
+    echo "${CODEX_CONFIG_PATH:-${HOME}/.codex/config.toml}"
+}
+
+# 检查 MCP server 是否已注册（Claude Code mcp.json 或 Codex config.toml 任一命中）
 check_mcp_registered() {
     local server_name="$1"
-    local config_path
+    local config_path codex_path
+
     config_path=$(get_claude_mcp_config_path)
-
-    if [[ ! -f "$config_path" ]]; then
-        echo "false"
-        return
-    fi
-
-    if command -v jq &>/dev/null; then
-        local result
-        result=$(jq -r ".mcpServers.\"${server_name}\" // empty" "$config_path" 2>/dev/null)
-        if [[ -n "$result" ]]; then
-            echo "true"
+    if [[ -f "$config_path" ]]; then
+        if command -v jq &>/dev/null; then
+            local result
+            result=$(jq -r ".mcpServers.\"${server_name}\" // empty" "$config_path" 2>/dev/null)
+            if [[ -n "$result" ]]; then
+                echo "true"
+                return
+            fi
         else
-            echo "false"
-        fi
-    else
-        # fallback: grep
-        if grep -q "\"${server_name}\"" "$config_path" 2>/dev/null; then
-            echo "true"
-        else
-            echo "false"
+            local claude_text
+            claude_text="$(<"$config_path")"
+            if [[ "$claude_text" == *"\"${server_name}\""* ]]; then
+                echo "true"
+                return
+            fi
         fi
     fi
+
+    codex_path=$(get_codex_mcp_config_path)
+    if [[ -f "$codex_path" ]]; then
+        local line
+        while IFS= read -r line || [[ -n "$line" ]]; do
+            if [[ "$line" =~ ^[[:space:]]*\[mcp_servers\.${server_name}\] ]]; then
+                echo "true"
+                return
+            fi
+        done < "$codex_path"
+    fi
+
+    echo "false"
 }
 
 # 获取 bootstrap manifest 路径
