@@ -43,7 +43,7 @@ The following must be adapted per OS:
 
 ## Tool coverage by platform
 
-> **Capability-name honesty:** `skills/scripts/bootstrap-manifest.json` is the generic (non-Kali) source of truth (26 capabilities). Names such as `sqlmap`, `nuclei`, `ffuf`, `hashcat`, `msfconsole`, and `gobuster` exist only in `kali/scripts/bootstrap-manifest.json` — do not expect `skills/scripts/bootstrap-reverse.sh --list` to offer them on Ubuntu/macOS.
+> **Capability-name honesty:** `skills/scripts/bootstrap-manifest.json` is the generic (non-Kali) source of truth (26 capabilities). Names such as `sqlmap`, `nuclei`, `ffuf`, `hashcat`, `msfconsole`, and `gobuster` exist only in `kali/scripts/bootstrap-manifest.json` — do not expect `skills/scripts/bootstrap-reverse.sh --list` to offer them on Ubuntu/macOS. `--list` is generated from the manifest, so it always matches the 26 names. Note that the generic `bkcrack` entry pins the Windows win64 release asset; on Linux/macOS `bootstrap-reverse.sh` tries the distro package (Linux) or reports a manual source build instead.
 
 | Capability | Windows | Kali Linux | Ubuntu / Debian | macOS | Notes |
 |---|---|---|---|---|---|

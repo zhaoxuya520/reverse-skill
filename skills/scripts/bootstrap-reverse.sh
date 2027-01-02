@@ -181,9 +181,9 @@ Usage:
   bash skills/scripts/bootstrap-reverse.sh --list
 
 Capabilities (parity with bootstrap-reverse.ps1):
-  jadx apktool frida frida-ps idalib-mcp jshookmcp reqable-mcp xquik-mcp anything-analyzer idapro
+  jadx apktool jeb-pro binaryninja frida frida-ps idalib-mcp jshookmcp reqable-mcp xquik-mcp anything-analyzer idapro
   r2 rabin2 adb agent-browser ghidra-mcp seclists proxycat burpsuite-mcp
-  nmap pentestswarm binwalk yara pwntools
+  nmap pentestswarm binwalk yara pwntools bkcrack
 
 Examples:
   bash skills/scripts/bootstrap-reverse.sh jadx apktool frida
@@ -202,13 +202,25 @@ EOF
 }
 
 ALL_CAPABILITIES=(
-  jadx apktool jeb-pro frida frida-ps idalib-mcp jshookmcp reqable-mcp xquik-mcp anything-analyzer idapro
+  jadx apktool jeb-pro binaryninja frida frida-ps idalib-mcp jshookmcp reqable-mcp xquik-mcp anything-analyzer idapro
   r2 rabin2 adb agent-browser ghidra-mcp seclists proxycat burpsuite-mcp
-  nmap pentestswarm binwalk yara pwntools
+  nmap pentestswarm binwalk yara pwntools bkcrack
 )
 
 if $LIST_ONLY; then
-  printf '%s\n' "${ALL_CAPABILITIES[@]}"
+  # --list 以 bootstrap-manifest.json 为准，保证与 RULES/PLATFORMS 的 26 项能力口径同步（issue #280）。
+  manifest="$SCRIPT_DIR/bootstrap-manifest.json"
+  if [[ -f "$manifest" ]] && command -v python3 >/dev/null 2>&1; then
+    python3 - "$manifest" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding='utf-8-sig') as f:
+    data = json.load(f)
+for cap in data.get('capabilities', []):
+    print(cap['name'])
+PY
+  else
+    printf '%s\n' "${ALL_CAPABILITIES[@]}"
+  fi
   exit 0
 fi
 
@@ -664,6 +676,32 @@ ensure_jeb_pro() {
   return 0
 }
 
+ensure_binaryninja() {
+  if has_cmd binaryninja || has_cmd binaryninja-headless; then
+    log_ok "Binary Ninja ready: $(cmd_path binaryninja)$(cmd_path binaryninja-headless)"
+    return 0
+  fi
+  manual_required binaryninja "Binary Ninja is commercial. Install it with a valid Vector 35 license, then refresh the tool index."
+  LAST_CAPABILITY_MANUAL=true
+  MANUAL_REQUIRED=true
+  return 0
+}
+
+ensure_bkcrack() {
+  if has_cmd bkcrack; then log_ok "bkcrack ready: $(cmd_path bkcrack)"; return 0; fi
+  # Generic manifest pins the win64 GitHub release asset, which does not apply to
+  # Linux/macOS. Try the distro package first, then fall back to a manual build.
+  case "$PLATFORM" in
+    linux)
+      if has_cmd apt-get && install_apt bkcrack; then return 0; fi
+      ;;
+  esac
+  manual_required bkcrack "Build bkcrack from source: git clone https://github.com/kimci86/bkcrack && cmake -S . -B build && cmake --build build"
+  LAST_CAPABILITY_MANUAL=true
+  MANUAL_REQUIRED=true
+  return 0
+}
+
 ensure_jadx() {
   if has_cmd jadx; then log_ok "jadx ready: $(cmd_path jadx)"; return 0; fi
   ensure_java_runtime
@@ -1022,6 +1060,7 @@ ensure_capability() {
   local name="$1"
   case "$name" in
     jeb-pro) ensure_jeb_pro ;;
+    binaryninja) ensure_binaryninja ;;
     jadx) ensure_jadx ;;
     apktool) ensure_apktool ;;
     frida|frida-ps) ensure_frida_tools ;;
@@ -1043,6 +1082,7 @@ ensure_capability() {
     binwalk) ensure_binwalk ;;
     yara) ensure_yara ;;
     pwntools) ensure_pwntools ;;
+    bkcrack) ensure_bkcrack ;;
     *) log_err "No bootstrap definition for capability: $name"; return 1 ;;
   esac
 }
