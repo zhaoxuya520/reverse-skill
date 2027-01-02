@@ -20,6 +20,15 @@ ALLOWED_BINARY_HASHES = {
     "burp-mcp-full/gradle/wrapper/gradle-wrapper.jar":
         "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046",
 }
+# The wrapper JAR above is hash-pinned, but the properties file decides which
+# Gradle distribution that JAR fetches and runs. Require the distribution to
+# come from the official https host and to keep a sha256 pin, so a repointed
+# URL or a dropped checksum forces a fresh review instead of silently letting
+# the build pull an unverified distribution. A Gradle version bump keeps both
+# invariants, so it needs no edit here.
+GRADLE_WRAPPER_PROPERTIES = "burp-mcp-full/gradle/wrapper/gradle-wrapper.properties"
+GRADLE_DIST_URL = re.compile(r"^distributionUrl=https\\?://services\.gradle\.org/", re.M)
+GRADLE_DIST_SHA = re.compile(r"^distributionSha256Sum=[0-9a-f]{64}\s*$", re.M)
 EXECUTABLE_SUFFIXES = {
     ".ps1", ".sh", ".py", ".js", ".mjs", ".cjs", ".java", ".bat", ".cmd",
     ".gradle"
@@ -171,6 +180,19 @@ def main() -> int:
             errors.append(
                 f"payload corpus changed; repeat security review: expected={PAYLOAD_SHA256} "
                 f"actual={actual_payload}"
+            )
+
+    if GRADLE_WRAPPER_PROPERTIES in entries:
+        props = blob(GRADLE_WRAPPER_PROPERTIES).decode("utf-8-sig", errors="replace")
+        if not GRADLE_DIST_URL.search(props):
+            errors.append(
+                "gradle wrapper distributionUrl is not the official https "
+                f"services.gradle.org host: {GRADLE_WRAPPER_PROPERTIES}"
+            )
+        if not GRADLE_DIST_SHA.search(props):
+            errors.append(
+                "gradle wrapper distributionSha256Sum pin missing or malformed: "
+                f"{GRADLE_WRAPPER_PROPERTIES}"
             )
 
     for path in sorted(entries):
