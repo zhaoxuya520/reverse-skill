@@ -70,7 +70,10 @@ if [[ "$(section_field auth status | tr '[:upper:]' '[:lower:]')" == "granted" ]
 fi
 [[ $auth_granted -eq 1 ]] || ISSUES+=("auth.status is not granted")
 
-net_mode="$(section_field network_profile mode | tr -d '\r' | awk '{print $1}')"
+# Full value (parity with case-guard.ps1's Get-SectionField enum check):
+# taking only the first token let annotated values like
+# 'authorized_target_only (notes)' pass the hard gate on bash while PS rejects.
+net_mode="$(section_field network_profile mode | tr -d '\r')"
 if [[ -z "$net_mode" ]]; then
   ISSUES+=("network_profile.mode missing")
 else
