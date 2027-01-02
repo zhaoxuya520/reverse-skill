@@ -147,6 +147,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Auto-merge if valid
+        id: merge
         if: steps.validate.outputs.valid == 'true'
         run: |
           gh pr merge "$PR_NUMBER" \
@@ -168,5 +169,20 @@ jobs:
           - 单个文件超过 50KB
 
           请检查并修正后重新提交。"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Comment on merge failure
+        if: failure() && steps.validate.outputs.valid == 'true' && steps.merge.outcome == 'failure'
+        run: |
+          gh pr comment "$PR_NUMBER" \
+            --body "⚠️ **安全检查已通过，但自动合并失败**
+
+          校验全部通过，然而 \`gh pr merge --auto\` 执行失败。常见原因：
+          - 仓库未启用 \"Allow auto-merge\"（Settings → General → Pull Requests）
+          - 与 base 分支存在冲突（rebase 后会自动重试）
+          - 分支保护规则拒绝了 --auto 排队
+
+          请维护者检查仓库设置；校验通过后本 PR 无需重跑安全扫描。"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
