@@ -159,6 +159,16 @@ PRIMARY 快路径：[skills/MASTER-ROUTING.md](skills/MASTER-ROUTING.md) · 全�
 git clone https://github.com/zhaoxuya520/reverse-skill.git
 ```
 
+然后按平台刷新工具索引：
+
+| 平台 | 命令 |
+|------|------|
+| Windows | `powershell -File skills/scripts/refresh-tool-index.ps1` |
+| Linux / macOS | `bash skills/scripts/refresh-tool-index.sh` |
+| Kali Linux | `bash kali/scripts/refresh-tool-index.sh` |
+
+刷新后查看 `skills/tool-index.md` 了解检测到的工具。
+
 ### 初次使用
 
 > **初次下载后，只需让 AI 阅读 [README_AI.md](README_AI.md)，即可按当前环境完成路由与工具检查。**
@@ -190,7 +200,7 @@ git clone https://github.com/zhaoxuya520/reverse-skill.git
 | 渗透测试 / 漏洞扫描 | `skills/pentest-tools/` |
 | 攻击链 / 红队编排 | `skills/attack-chain/` |
 | Case 证据审查 / 报告交接 | `skills/case-review/` |
-| CTF 竞赛 | `CTF-Sandbox-Orchestrator/`（42 个子技能） |
+| CTF 竞赛 | `CTF-Sandbox-Orchestrator/`（41 个竞赛子技能 + 1 个总控入口） |
 | 固件 / IoT | `skills/firmware-pentest/` |
 | 补丁差分 / N-day | `skills/patch-diff-exploit/` |
 | Pwn / 漏洞利用 | `skills/pwn-chain/` |

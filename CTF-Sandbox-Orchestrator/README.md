@@ -58,7 +58,7 @@
 ## 仓库结构
 
 ```text
-E:\WorkSpace\competition
+CTF-Sandbox-Orchestrator/
 ├─ ctf-sandbox-orchestrator
 ├─ competition-web-runtime
 ├─ competition-agent-cloud

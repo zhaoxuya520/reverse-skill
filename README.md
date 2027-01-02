@@ -195,7 +195,7 @@ Platform-specific docs:
 | Penetration testing / scanning | `skills/pentest-tools/` |
 | Attack chain / red-team orchestration | `skills/attack-chain/` |
 | Case evidence review / report handoff | `skills/case-review/` |
-| CTF competition | `CTF-Sandbox-Orchestrator/` (42 sub-skills) |
+| CTF competition | `CTF-Sandbox-Orchestrator/` (41 competition sub-skills + 1 master entry) |
 | Firmware / IoT | `skills/firmware-pentest/` |
 | Patch diff / N-day | `skills/patch-diff-exploit/` |
 | Pwn / exploit development | `skills/pwn-chain/` |
