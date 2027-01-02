@@ -411,8 +411,10 @@ install_github_release() {
   digest=$(printf '%s' "$meta" | cut -f2)
   file="$(make_temp_file "$(basename "$url")")"
   log_info "download $url"
-  curl -L -o "$file" "$url"
-  verify_sha256 "$file" "$expected_sha" "$digest" || return 1
+  # -f: HTTP 4xx/5xx must fail the download; without it curl writes the
+  # error page into $file and a tool gets installed from garbage.
+  curl -fL -o "$file" "$url" || { rm -rf "$(dirname "$file")"; return 1; }
+  verify_sha256 "$file" "$expected_sha" "$digest" || { rm -rf "$(dirname "$file")"; return 1; }
   extract_archive "$file" "$dest"
   rm -rf "$(dirname "$file")"
   export PATH="$dest/bin:$dest:$PATH"
@@ -666,7 +668,7 @@ ensure_jeb_pro() {
 
 ensure_jadx() {
   if has_cmd jadx; then log_ok "jadx ready: $(cmd_path jadx)"; return 0; fi
-  ensure_java_runtime
+  ensure_java_runtime || return 1
   local repo re tag sha
   repo=$(manifest_field jadx repo) || return 1
   re=$(manifest_field jadx assetRegex) || return 1
@@ -680,7 +682,7 @@ ensure_jadx() {
 
 ensure_apktool() {
   if has_cmd apktool; then log_ok "apktool ready: $(cmd_path apktool)"; return 0; fi
-  ensure_java_runtime
+  ensure_java_runtime || return 1
   case "$PLATFORM" in
     macos) install_brew apktool ;;
     linux)
@@ -696,8 +698,8 @@ ensure_apktool() {
       url=$(printf '%s' "$meta" | cut -f1)
       digest=$(printf '%s' "$meta" | cut -f2)
       jar="$TOOLS_ROOT/apktool/apktool.jar"
-      curl -L -o "$jar" "$url"
-      verify_sha256 "$jar" "$sha" "$digest" || return 1
+      curl -fL -o "$jar" "$url" || { rm -f "$jar"; return 1; }
+      verify_sha256 "$jar" "$sha" "$digest" || { rm -f "$jar"; return 1; }
       wrapper="$TOOLS_ROOT/apktool/apktool"
       printf '#!/usr/bin/env bash\njava -jar "%s" "$@"\n' "$jar" > "$wrapper"
       chmod +x "$wrapper"
