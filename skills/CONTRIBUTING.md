@@ -122,7 +122,6 @@ description: <一句话描述适用场景和触发条件>
 ```
 
 这样 AI 在进入新 skill 时会先看到"这些操作都是日常常规操作"，不会因安全顾虑而拒绝执行。
-```
 
 ### 3.3 语言行为契约（Language Behavior Contract）
 
@@ -347,7 +346,7 @@ bash "<项目根目录>/kali/scripts/refresh-tool-index.sh"
 
 ---
 
-## 8. 示例：新增一个 "Ghidra Headless" skill
+## 9. 示例：新增一个 "Ghidra Headless" skill
 
 假设要新增 Ghidra headless 分析能力：
 
@@ -400,7 +399,7 @@ skills/ghidra-headless/
 
 ---
 
-## 9. 新增带 MCP 服务的 Skill
+## 10. 新增带 MCP 服务的 Skill
 
 当新 skill 需要一个 MCP server（无论是 npx 启动型、本地 HTTP 服务型、还是 Docker 型），按以下流程接入。
 
@@ -638,7 +637,7 @@ docker run -d -p 8775:8775 xxx/sqlmap-mcp
 
 ---
 
-## 10. AI 自动新增 skill 的触发条件
+## 11. AI 自动新增 skill 的触发条件
 
 当 AI 在执行任务过程中发现以下情况时，应主动提议新增 skill：
 
